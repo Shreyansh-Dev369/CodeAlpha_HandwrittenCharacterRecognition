@@ -6,15 +6,15 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 8 — Final Quality Audit, Security, GitHub & Deployment (audit complete locally; external remote/hosting/deployment steps blocked on manual user action)
-- **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
-- **Phase 2 Status:** Complete locally (`cf6a822`, `349b01e`, `d3ef6f4`)
-- **Phase 3 Status:** Complete locally (`670e4aa`, `7281b6f`, `5976664`)
-- **Phase 4 Status:** Complete locally (`aea8509`, `7e40144`, `d81415c`)
-- **Phase 5 Status:** Complete locally (`46b071a`, `3e57ec7`, `fde3eed`, `a796890`)
-- **Phase 6 Status:** Complete locally (`56f1db1`, `52177f3`, `d1b9237`)
-- **Phase 7 Status:** Complete locally (`ac669ab`, `87e3aeb`, `c65e4d4`, `12cdb71`)
-- **Phase 8 Status:** Local audit, verification, and documentation complete (see `docs/FINAL_AUDIT.md` & `docs/RELEASE_NOTES.md`); push and public deployment blocked below
+- **Active Phase:** Phase 8 Follow-Up — GitHub Release, CI Fix & README Correction (24 commits pushed to public `origin/main`; CI collection error fixed; public deployment, model hosting & license selection pending)
+- **Phase 1 Status:** Complete (`789c5fe`, `3329677`)
+- **Phase 2 Status:** Complete (`cf6a822`, `349b01e`, `d3ef6f4`)
+- **Phase 3 Status:** Complete (`670e4aa`, `7281b6f`, `5976664`)
+- **Phase 4 Status:** Complete (`aea8509`, `7e40144`, `d81415c`)
+- **Phase 5 Status:** Complete (`46b071a`, `3e57ec7`, `fde3eed`, `a796890`)
+- **Phase 6 Status:** Complete (`56f1db1`, `52177f3`, `d1b9237`)
+- **Phase 7 Status:** Complete (`ac669ab`, `87e3aeb`, `c65e4d4`, `12cdb71`)
+- **Phase 8 Status:** Complete and pushed (`6c87188`, `3b63868`); initial CI run `52101129399` failed on `torch`-free pytest collection and is fixed via lazy exports below
 - **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass (`697,932` train / `116,323` test / `814,255` total)
 - **Preprocessing & DataLoaders Implemented:** Yes (`v1.0.0`, `unit_scale` `[0.0, 1.0]`, oriented `uint8` memmap cache)
 - **Models Evaluated on Official Test (ONCE):** Yes — frozen `cnn_wce_aug_s150k` (`test_acc = 0.8607`, `macro_f1 = 0.7335`, `weighted_f1 = 0.8490`, `ECE = 0.0139`, `1.03 MB`) selected over `random_forest_s30k` (`test_acc = 0.7559`, `macro_f1 = 0.5431`, `weighted_f1 = 0.7266`, `401.05 MB`).
@@ -198,23 +198,21 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 - **Phase 7 Pytest (`python -m pytest -q --basetemp <external>`):** Passed (`111 passed`, `0 failed`).
 - **Phase 7 Live Browser QA (`http://127.0.0.1:8501`):** Passed desktop (`1280×800`), tablet (`768×1024`), and mobile (`390×844`) checks with zero JS console errors; interactive drawing canvas recognized a hand-drawn `'7'` at `99.9%` calibrated confidence (`2.66 ms` CPU).
 - **Host env note:** Use `--threads 4` for PyTorch CPU inference/training on this i5-1135G7. Set single-thread BLAS env vars for mixed NumPy/PyTorch/sklearn runs.
-- **Push to `origin main`:** Blocked — `origin` remote is not configured.
+- **Push to `origin main`:** Complete (`https://github.com/Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition`, public repo; initial 24 commits through `3b63868` verified on remote).
+- **Initial GitHub Actions Run `52101129399` (`3b63868`):** Ruff lint and format passed on Python `3.12`; `pytest` failed (`exit code 2`, eager `torch` imports during collection without `ml`/`app` extras). Fixed via PEP 562 lazy exports in `inkvision/inference/__init__.py`, `inkvision/models/cnn/__init__.py`, and `app/service.py`; CI simulation passed (`CI_SIM_EXIT=0`).
 
 ---
 
 ## Known Blockers & Actions Needed
 
-1. **Missing Git remote (`origin`):** Add the actual GitHub repository URL before pushing:
-   ```bash
-   git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
-   git push -u origin main
-   ```
-2. **Model artifact hosting for Streamlit Community Cloud:** `artifacts/models/cnn/best/` (`1.03 MB` checkpoint + `12.6 KB` metadata + `1.1 KB` calibration) is git-ignored per repository policy. Approve either a GitHub Release / Hugging Face Hub SHA-256-verified fetch OR an explicit `.gitignore` allowlist before public deployment.
-3. **Repository `LICENSE` file:** Not yet selected or created (dataset terms are documented separately in `docs/DATASET_CARD.md`).
-4. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stays tight and `C:` is near full (`~1.67 GB` free; `D:` has `~41.66 GB` free). Keep artifacts/scratch on `D:`.
+1. **Model artifact hosting for Streamlit Community Cloud:** `artifacts/models/cnn/best/` (`1.03 MB` checkpoint + `12.6 KB` metadata + `1.1 KB` calibration) is git-ignored per repository policy. Approve either a GitHub Release / Hugging Face Hub SHA-256-verified fetch OR an explicit `.gitignore` allowlist before public deployment.
+2. **Source-code `LICENSE` remains undecided:** Not yet selected or created without owner approval (dataset terms are documented separately in `docs/DATASET_CARD.md`).
+3. **Public deployment:** Streamlit Community Cloud authorization and deployment remain pending.
+4. **GitHub repository UI metadata:** Description and topics are recommended in the release report (not applied automatically via GitHub UI).
+5. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stays tight and `C:` is near full (`~1.67 GB` free; `D:` has `~41.66 GB` free). Keep artifacts/scratch on `D:`.
 
 ---
 
-## Final State (End of Phase 8)
+## Final State (Phase 8 Release Follow-Up)
 
-InkVision `v0.1.0` is **complete, audited, and verified locally** on branch `main`. No public URL or successful cloud deployment is claimed until the manual GitHub remote, artifact hosting, and Streamlit Community Cloud authorization steps above are completed.
+InkVision `v0.1.0` is pushed to public GitHub (`main` → `origin/main`). Public cloud deployment, model artifact hosting, and source-code license selection remain pending owner decisions.

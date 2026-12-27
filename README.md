@@ -2,7 +2,7 @@
 
 **InkVision** is an **isolated handwritten character recognition** project (single character per run across **62 classes** — digits `0–9`, uppercase `A–Z`, lowercase `a–z` — **not** word or sentence transcription) built for the **CodeAlpha Machine Learning Internship** (`CodeAlpha_HandwrittenCharacterRecognition`). It targets the **EMNIST ByClass** dataset using classical scikit-learn baselines, a calibrated PyTorch CNN (`InkVisionCNN`), and a modular Streamlit web interface.
 
-> **Current Status — Phase 8 (Final Audit Complete Locally; Not Publicly Deployed):** Phases 1–7 are complete and verified locally (`111 passed`, Ruff clean, SHA-256 artifact chain verified, live browser QA passed). Final default model: **`cnn_wce_aug_s150k`** (`1.03 MB`, official test acc **`86.07%`**, macro F1 **`0.7335`**, weighted F1 **`0.8490`**, calibrated `ECE = 0.0139`, **`1.97 ms`** end-to-end `280×280` PIL → Top-5 / **`0.72 ms`** canonical `28×28` on CPU). See [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md), [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md), and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **Public deployment and `origin` remote push remain pending.**
+> **Current Status — Repository Live on GitHub (Public Deployment Pending):** Remote setup and GitHub push are complete (**24** commits pushed on `main` to the **public** repository [CodeAlpha_HandwrittenCharacterRecognition](https://github.com/Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition)). Phases 1–8 are complete locally (`111` tests passing locally, Ruff clean, SHA-256 artifact chain verified). Final default model: **`cnn_wce_aug_s150k`** (`1.03 MB`, official test acc **`86.07%`**, macro F1 **`0.7335`**, weighted F1 **`0.8490`**, calibrated `ECE = 0.0139`, **`1.97 ms`** end-to-end `280×280` PIL → Top-5 / **`0.72 ms`** canonical `28×28` on CPU). **Pending:** public Streamlit deployment, model artifact hosting (`1.03 MB` git-ignored bundle), and source-code license selection. See [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md), [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md), and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ---
 
@@ -13,11 +13,11 @@
 3. Evaluate models honestly across imbalanced classes using accuracy, macro/weighted F1, per-group scores (digits, uppercase, lowercase), and confusion analysis.
 4. Serve predictions through a single shared preprocessing pipeline and a disciplined, custom-styled Streamlit interface.
 
-## Planned Capabilities
+## Implemented Capabilities
 
 - **Dataset verification pipeline** *(Implemented — Phase 2)*: resumable official acquisition, MD5/SHA-256 verification, streaming IDX parsing, transpose orientation check, exact duplicate/overlap auditing, and diagnostic preview grids.
 - **Shared preprocessing & EDA pipeline** *(Implemented — Phase 3)*: single `ImagePreprocessor` (`(N, 1, 28, 28)` and `(N, 784)` `float32`, `unit_scale` `[0, 1]`), oriented `uint8` memmap cache, deterministic stratified train/val split, PyTorch `DataLoader`s, disabled-by-default safe augmentation, and 6 real diagnostic plots. See [docs/PREPROCESSING.md](docs/PREPROCESSING.md) and [docs/DATA_EXPLORATION.md](docs/DATA_EXPLORATION.md).
-- **Classical ML baselines** *(Implemented — Phase 4)*: modular `src/inkvision/models/classical/` pipeline (config, split-isolation guards, training, prediction, evaluation, atomic checksum-verified persistence with `mmap_mode="r"`, JSON/CSV tracking, and 4 Pillow diagnostic charts). Validation best: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`, trained on 30k stratified train subset); compact full-train reference: `linear_svm_sgd_a1e5` (`val_acc = 0.6895`, `macro_f1 = 0.4883`, `1.00 MB`). **Official test evaluation is deferred to Phase 6.** See [docs/CLASSICAL_ML_RESULTS.md](docs/CLASSICAL_ML_RESULTS.md).
+- **Classical ML baselines** *(Implemented — Phase 4)*: modular `src/inkvision/models/classical/` pipeline (config, split-isolation guards, training, prediction, evaluation, atomic checksum-verified persistence with `mmap_mode="r"`, JSON/CSV tracking, and 4 Pillow diagnostic charts). Validation best: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`, trained on 30k stratified train subset); compact full-train reference: `linear_svm_sgd_a1e5` (`val_acc = 0.6895`, `macro_f1 = 0.4883`, `1.00 MB`). See [docs/CLASSICAL_ML_RESULTS.md](docs/CLASSICAL_ML_RESULTS.md).
 - **Final evaluation, calibration & inference interface** *(Implemented — Phase 6)*: frozen single-shot official test evaluation (`116,323` samples), validation-only temperature scaling (`T=0.9959`, test `ECE=0.0139`), `channels_last` CPU optimization (`7,712 img/s` batched), 7 diagnostic figures, and decoupled `InkVisionPredictor` (`src/inkvision/inference/`). See [docs/FINAL_EVALUATION.md](docs/FINAL_EVALUATION.md).
 - **Streamlit Digital Writing Laboratory** *(Implemented — Phase 7)*: modular `app/` workspace (`app/streamlit_app.py`, `app/components/`, `app/service.py`, `app/image_io.py`, `app/theme.py`) featuring a native `st.components.v2.component` mouse/touch/stylus drawing canvas with calligraphy guide lines, in-memory PNG/JPG/JPEG upload validation, cached `InkVisionPredictor` inference, Top-5 calibrated probability readout, nearest-neighbor `28×28` & tensor analysis views, lookalike ambiguity warnings, and verified reference tabs. See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -34,7 +34,7 @@ streamlit run app/streamlit_app.py
 
 - **Supported input formats:** Live HTML5 drawing canvas (`280×280` dark ink on white paper) and in-memory file uploads (**PNG, JPG, JPEG**, grayscale or RGB, up to **5 MB**). No accounts, database, or persistent upload storage.
 - **Model limitations:** Recognizes **one isolated character** per run (not words or sentences). Official test accuracy is **`86.07%`** (`0.7335` Macro F1); `79.66%` of errors stem from digit–letter lookalikes (`1/I/l`, `0/O/o`, `5/S/s`, `2/Z/z`) and scale-normalized case pairs (`o` F1 `0.0000`, `s` F1 `0.0045`). Calibrated confidence is not a guarantee of correctness.
-- **Deployment status:** Streamlit Community Cloud config (`.streamlit/config.toml`) and deployment guide ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) are prepared locally. Public deployment is deferred to Phase 8 pending Git remote setup and model artifact hosting approval (git-ignored `1.03 MB` checkpoint).
+- **Deployment status:** Streamlit Community Cloud config (`.streamlit/config.toml`) and deployment guide ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) are prepared on GitHub `main`. Public deployment and model artifact hosting (`1.03 MB` git-ignored checkpoint) remain pending.
 
 ![InkVision Streamlit Recognition Workspace](docs/assets/inkvision_workspace.png)
 
@@ -95,7 +95,7 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for full ML/app installation comm
 
 ## License
 
-- **Repository source code:** No `LICENSE` file has been selected or committed yet; confirm the desired license (e.g., MIT) before public distribution.
+- **Repository source code:** Source-code license remains undecided — no `LICENSE` file has been selected or committed without owner approval.
 - **EMNIST ByClass dataset:** Subject to the NIST attribution and U.S. government public-domain / AS-IS terms summarized below and in [docs/DATASET_CARD.md](docs/DATASET_CARD.md).
 
 ## Dataset Attribution & Licensing

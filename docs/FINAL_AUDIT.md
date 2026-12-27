@@ -3,7 +3,7 @@
 > **Audit date:** `2026-12-27`
 > **Repository / Target Name:** `CodeAlpha_HandwrittenCharacterRecognition` (**InkVision**)
 > **Audited branch / base commit:** `main` @ `12cdb71` (Phases 1–7 complete locally; `22` commits)
-> **Release status:** **Verified locally — NOT pushed and NOT publicly deployed** (see Section 4 blockers).
+> **Release status:** **Pushed to public GitHub repository** ([CodeAlpha_HandwrittenCharacterRecognition](https://github.com/Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition), `24` initial commits through `3b63868`). **NOT publicly deployed yet** (see Section 4 blockers).
 
 ---
 
@@ -67,20 +67,18 @@ Hardware: Windows 11, `Intel64 Family 6 Model 140 Stepping 1` (i5-1135G7, 4 core
 
 - **Automated dependency CVE scanning (`pip-audit`, `safety`):** Not installed in this environment; vulnerability status of installed packages is **not** certified.
 - **Static security linting (`bandit`):** Not installed in this environment (replaced only by targeted AST/regex checks documented in Section 1.3; does not constitute a full SAST audit).
-- **GitHub Actions live CI run:** No GitHub remote (`origin`) is configured, so `.github/workflows/tests.yml` has not executed on GitHub runners yet (YAML syntax and all three commands passed locally).
-- **Python `3.12` local execution:** Local host runs Python `3.14.6`; `.python-version` (`3.12`) and CI remain unverified on `3.12` until pushed to GitHub.
+- **GitHub Actions CI (Run `52101129399`, commit `3b63868`):** `Ruff lint` and `Ruff format check` **passed** on Python `3.12`; `Run pytest` **failed** (`exit code 2` collection error because `inkvision/inference/__init__.py` and `inkvision/models/cnn/__init__.py` eagerly imported `torch` in the `.[data,dev]` CI environment, alongside `app/service.py`). **Fixed post-audit** via PEP 562 lazy module exports and verified locally with a blocked-optional-dependencies CI simulation (`CI_SIM_EXIT=0`). Pending confirmation on the next GitHub Actions run after push.
 - **Live public Streamlit Community Cloud deployment:** Not performed (blocked by missing remote, model hosting decision, and account authorization).
 
 ---
 
 ## 4. Deployment & Release Blockers
 
-1. **Missing Git remote (`origin`):** `git remote -v` is empty. Pushing to `origin main`, running GitHub Actions, and connecting Streamlit Community Cloud all require attaching the real GitHub repository URL.
-2. **Model artifact hosting strategy (`artifacts/*` git-ignored):** Clean clones do not include `artifacts/models/cnn/best/` (`1.03 MB` checkpoint + metadata + calibration). Before public deployment, choose either:
+1. **Model artifact hosting strategy (`artifacts/*` git-ignored):** Remote setup and GitHub push are **complete** (`origin/main`), but clean clones do not include `artifacts/models/cnn/best/` (`1.03 MB` checkpoint + metadata + calibration). Before public deployment, choose either:
    - **Option 1 (recommended):** Host the 3 files in a versioned GitHub Release or Hugging Face Hub repo and add a SHA-256-verified startup fetcher targeting `INKVISION_MODEL_DIR`.
    - **Option 2:** Explicitly approve a `.gitignore` allowlist exception for the `1.03 MB` finalized inference bundle after confirming redistribution preference.
-3. **No repository source-code `LICENSE` file:** EMNIST ByClass attribution/licensing is documented in `docs/DATASET_CARD.md` and `README.md`, but no license (e.g., MIT / Apache-2.0) has been chosen for the project's own source code. Left uncreated pending user decision.
-4. **Manual Streamlit Community Cloud authorization:** Requires signing in at `share.streamlit.io` and creating the app pointing to `app/streamlit_app.py` (Python `3.12`).
+2. **Source-code `LICENSE` remains undecided:** EMNIST ByClass attribution/licensing is documented in `docs/DATASET_CARD.md` and `README.md`, but no license has been chosen for the project's own source code without owner approval.
+3. **Manual Streamlit Community Cloud authorization:** Requires signing in at `share.streamlit.io` and creating the app pointing to `app/streamlit_app.py` (Python `3.12`).
 
 ---
 

@@ -1,6 +1,6 @@
 # InkVision Deployment Guide (Streamlit Community Cloud)
 
-> **Status:** Verified locally in Phase 8 (`app/streamlit_app.py`, `.streamlit/config.toml`, `pyproject.toml`, `requirements.txt`). **Not publicly deployed yet.** Manual GitHub remote setup, artifact hosting approval, and Streamlit Community Cloud authorization remain required (see Section 3).
+> **Status:** Remote setup and GitHub push are complete (`main` → `origin/main`, **public** repo `Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition`). **Not publicly deployed yet.** Model artifact hosting approval and manual Streamlit Community Cloud authorization remain pending (see Section 3).
 
 ---
 
@@ -35,19 +35,17 @@ Locally verified finalized inference bundle at `artifacts/models/cnn/best/`:
 
 ---
 
-## 3. Current Deployment Blockers (Must Be Resolved in Phase 8)
+## 3. Current Deployment Blockers (Pending Decisions)
 
-Do **not** claim the application is publicly deployed or ready for unattended clean-clone deployment until these two items are resolved:
+Do **not** claim the application is publicly deployed or ready for unattended clean-clone deployment until these items are resolved:
 
-1. **Missing Git remote (`origin`):**
-   - `git remote -v` is currently empty. Streamlit Community Cloud deploys from a connected GitHub repository branch (`origin main`).
-   - Action needed: attach the intended GitHub repository URL and push `main`.
-2. **Model artifact hosting strategy (git-ignored `artifacts/*`):**
-   - By existing repository policy (`.gitignore`), `artifacts/*` and `*.pt` are **not** committed to Git.
+1. **Model artifact hosting strategy (git-ignored `artifacts/*`):**
+   - Remote setup and GitHub push (`origin/main`) are **complete**. However, by existing repository policy (`.gitignore`), `artifacts/*` and `*.pt` are **not** committed to Git.
    - A clean clone on Streamlit Community Cloud therefore lacks `artifacts/models/cnn/best/`, causing the app to boot cleanly into its explicit **`Model Artifact Unavailable`** fallback state (with **Recognize Character** disabled).
-   - **Approved options to choose in Phase 8 (do not bypass policy silently):**
+   - **Approved options to choose (do not bypass policy silently):**
      - **Option 1 (Recommended — clean Git history):** Publish the 3 files (`best_checkpoint.pt`, `model_metadata.json`, `calibration.json`) as a versioned **GitHub Release** asset (or **Hugging Face Hub** model repo) and add a SHA-256-verified startup fetcher into `INKVISION_MODEL_DIR`.
      - **Option 2 (Explicit `.gitignore` exception):** Approve committing only the `1.03 MB` finalized inference bundle under a dedicated tracked directory (e.g., `models/release/` or an explicit allowlist in `.gitignore`) after confirming licensing/redistribution approval for weights trained on EMNIST ByClass (NIST SD19, U.S. public domain / AS-IS; see [DATASET_CARD.md](DATASET_CARD.md)).
+2. **Manual Streamlit Community Cloud authorization:** Requires owner sign-in at `share.streamlit.io`.
 
 ### Optional `INKVISION_MODEL_DIR` Override
 `app/config.py:resolve_model_dir()` checks:
@@ -61,10 +59,10 @@ No secrets are required for basic local or self-hosted operation.
 
 ## 4. Streamlit Community Cloud Setup Steps (Once Blockers Are Resolved)
 
-1. Push the finalized repository (with the chosen artifact strategy) to GitHub `main`.
+1. Confirm GitHub Actions CI passes on `main` and resolve the model artifact hosting choice above.
 2. Sign in to [share.streamlit.io](https://share.streamlit.io) and select **Create app**.
 3. Set:
-   - **Repository:** `<owner>/CodeAlpha_HandwrittenCharacterRecognition`
+   - **Repository:** `Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition`
    - **Branch:** `main`
    - **Main file path:** `app/streamlit_app.py`
    - **Python version:** `3.12` (matching `.python-version`)
