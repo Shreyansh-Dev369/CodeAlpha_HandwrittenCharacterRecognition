@@ -1,0 +1,36 @@
+{
+  "method": "temperature_scaling_nll_bounded",
+  "fitted_on_split": "val",
+  "val_samples": 69790,
+  "checkpoint_sha256": "1fcff701c3d542ad551846d68d958ffe2e38eea4da0ee60be19cdcfcadc008a9",
+  "temperature": 0.995929,
+  "fitted_at_utc": "2026-12-27T10:44:17.636350+00:00",
+  "val_before": {
+    "samples": 69790,
+    "num_classes": 62,
+    "n_bins": 15,
+    "ece": 0.015194,
+    "mce": 0.172882,
+    "nll": 0.38038,
+    "brier_score": 0.199342,
+    "mean_confidence": 0.84892,
+    "mean_confidence_correct": 0.886474,
+    "median_confidence_correct": 0.98553,
+    "mean_confidence_incorrect": 0.617935,
+    "median_confidence_incorrect": 0.594525
+  },
+  "val_after": {
+    "samples": 69790,
+    "num_classes": 62,
+    "n_bins": 15,
+    "ece": 0.014988,
+    "mce": 0.173522,
+    "nll": 0.380377,
+    "brier_score": 0.199302,
+    "mean_confidence": 0.849458,
+    "mean_confidence_correct": 0.886955,
+    "median_confidence_correct": 0.985825,
+    "mean_confidence_incorrect": 0.618822,
+    "median_confidence_incorrect": 0.595584
+  }
+}

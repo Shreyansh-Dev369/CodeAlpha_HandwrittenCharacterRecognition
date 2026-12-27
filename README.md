@@ -34,7 +34,7 @@ streamlit run app/streamlit_app.py
 
 - **Supported input formats:** Live HTML5 drawing canvas (`280×280` dark ink on white paper) and in-memory file uploads (**PNG, JPG, JPEG**, grayscale or RGB, up to **5 MB**). No accounts, database, or persistent upload storage.
 - **Model limitations:** Recognizes **one isolated character** per run (not words or sentences). Official test accuracy is **`86.07%`** (`0.7335` Macro F1); `79.66%` of errors stem from digit–letter lookalikes (`1/I/l`, `0/O/o`, `5/S/s`, `2/Z/z`) and scale-normalized case pairs (`o` F1 `0.0000`, `s` F1 `0.0045`). Calibrated confidence is not a guarantee of correctness.
-- **Deployment status:** Streamlit Community Cloud config (`.streamlit/config.toml`) and deployment guide ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) are prepared on GitHub `main`. Public deployment and model artifact hosting (`1.03 MB` git-ignored checkpoint) remain pending.
+- **Deployment status:** Streamlit Community Cloud config (`.streamlit/config.toml`) and the `1.04 MB` finalized `InkVisionCNN` inference bundle (`artifacts/models/cnn/best/`) are tracked via an explicit `.gitignore` allowlist (all datasets, training checkpoints, and classical models remain ignored). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ![InkVision Streamlit Recognition Workspace](docs/assets/inkvision_workspace.png)
 

@@ -1,0 +1,4 @@
+# Preserve finalized inference bundle byte-for-byte across Windows and Linux hosts
+# so recorded SHA-256 checksums remain identical after checkout.
+*.pt binary
+artifacts/models/cnn/best/* -text

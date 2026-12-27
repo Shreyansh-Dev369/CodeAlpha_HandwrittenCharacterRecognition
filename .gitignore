@@ -66,6 +66,18 @@ artifacts/*
 *.h5
 *.hdf5
 
+# Approved finalized inference bundle exception (~1.04 MB total) for Streamlit Community Cloud.
+# Raw/interim datasets, training checkpoints, diagnostics, and classical models remain ignored.
+!artifacts/models/
+artifacts/models/*
+!artifacts/models/cnn/
+artifacts/models/cnn/*
+!artifacts/models/cnn/best/
+artifacts/models/cnn/best/*
+!artifacts/models/cnn/best/best_checkpoint.pt
+!artifacts/models/cnn/best/model_metadata.json
+!artifacts/models/cnn/best/calibration.json
+
 # Logs
 logs/
 *.log

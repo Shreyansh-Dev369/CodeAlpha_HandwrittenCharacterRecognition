@@ -1,6 +1,6 @@
 # InkVision Deployment Guide (Streamlit Community Cloud)
 
-> **Status:** Remote setup and GitHub push are complete (`main` → `origin/main`, **public** repo `Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition`). **Not publicly deployed yet.** Model artifact hosting approval and manual Streamlit Community Cloud authorization remain pending (see Section 3).
+> **Status:** Remote setup, GitHub push, and the `1.04 MB` finalized inference bundle allowlist are committed on `main` (`origin/main`, **public** repo `Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition`). **Streamlit Community Cloud will auto-redeploy once this push lands** (manual live verification of the deployed URL still required).
 
 ---
 
@@ -35,17 +35,11 @@ Locally verified finalized inference bundle at `artifacts/models/cnn/best/`:
 
 ---
 
-## 3. Current Deployment Blockers (Pending Decisions)
+## 3. Model Artifact Hosting Status
 
-Do **not** claim the application is publicly deployed or ready for unattended clean-clone deployment until these items are resolved:
-
-1. **Model artifact hosting strategy (git-ignored `artifacts/*`):**
-   - Remote setup and GitHub push (`origin/main`) are **complete**. However, by existing repository policy (`.gitignore`), `artifacts/*` and `*.pt` are **not** committed to Git.
-   - A clean clone on Streamlit Community Cloud therefore lacks `artifacts/models/cnn/best/`, causing the app to boot cleanly into its explicit **`Model Artifact Unavailable`** fallback state (with **Recognize Character** disabled).
-   - **Approved options to choose (do not bypass policy silently):**
-     - **Option 1 (Recommended — clean Git history):** Publish the 3 files (`best_checkpoint.pt`, `model_metadata.json`, `calibration.json`) as a versioned **GitHub Release** asset (or **Hugging Face Hub** model repo) and add a SHA-256-verified startup fetcher into `INKVISION_MODEL_DIR`.
-     - **Option 2 (Explicit `.gitignore` exception):** Approve committing only the `1.03 MB` finalized inference bundle under a dedicated tracked directory (e.g., `models/release/` or an explicit allowlist in `.gitignore`) after confirming licensing/redistribution approval for weights trained on EMNIST ByClass (NIST SD19, U.S. public domain / AS-IS; see [DATASET_CARD.md](DATASET_CARD.md)).
-2. **Manual Streamlit Community Cloud authorization:** Requires owner sign-in at `share.streamlit.io`.
+- **Resolved via Option 2 (explicit `.gitignore` allowlist):** Only the **`~1.04 MB`** finalized inference bundle (`best_checkpoint.pt`, `model_metadata.json`, `calibration.json`) is tracked in Git with `.gitattributes` binary/`-text` preservation so SHA-256 checksums stay identical on Linux Streamlit Community Cloud (`/mount/src/codealpha_handwrittencharacterrecognition/artifacts/models/cnn/best`).
+- Raw/interim EMNIST datasets (`~203 MB` / `~640 MB`), training checkpoints, diagnostic images, and the retained `401.05 MB` Random Forest baseline remain strictly git-ignored.
+- After pushing, reboot or wait for Streamlit Community Cloud to redeploy and verify the masthead switches from **`Model Unavailable`** to **`Model Ready · InkVisionCNN v1.0.0`** with **`Calibrated (T=0.996)`**.
 
 ### Optional `INKVISION_MODEL_DIR` Override
 `app/config.py:resolve_model_dir()` checks:
