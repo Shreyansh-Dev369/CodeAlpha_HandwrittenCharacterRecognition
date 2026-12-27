@@ -1,0 +1,22 @@
+# InkVision runtime dependencies (full ML + Streamlit stack).
+# Keep synchronized with [project.optional-dependencies] in pyproject.toml.
+# For Phase 1 foundation checks only, install requirements-dev.txt or `pip install -e ".[dev]"`.
+
+# Core numerical and tabular tooling
+numpy>=1.26,<3
+pandas>=2.2,<4
+
+# Image handling (OpenCV headless avoids libGL requirements on server deployments)
+pillow>=10.0,<13
+opencv-python-headless>=4.9,<6
+
+# Classical ML baselines and evaluation plots
+scikit-learn>=1.5,<2
+matplotlib>=3.9,<4
+
+# Single deep-learning framework: PyTorch
+torch>=2.4,<3
+torchvision>=0.19,<1
+
+# Web application interface (implemented in a later phase)
+streamlit>=1.40,<2
