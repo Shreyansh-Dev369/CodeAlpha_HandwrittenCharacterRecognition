@@ -44,6 +44,13 @@ data/processed/*
 data/metadata/*
 !data/metadata/.gitkeep
 
+# Temporary downloads and archives
+*.part
+*.tmp
+*.partial
+*.gz
+*.zip
+
 # Model artifacts, checkpoints, and generated outputs
 artifacts/*
 !artifacts/.gitkeep
