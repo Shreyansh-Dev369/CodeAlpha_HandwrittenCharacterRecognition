@@ -24,6 +24,10 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
+data = [
+    "numpy>=1.26,<3",
+    "pillow>=10.0,<13",
+]
 ml = [
     "numpy>=1.26,<3",
     "pandas>=2.2,<4",
