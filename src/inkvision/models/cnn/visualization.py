@@ -157,8 +157,13 @@ def render_training_curves_chart(
 def render_cnn_vs_classical_chart(
     comparison_rows: list[dict[str, object]],
     output_path: Path,
+    *,
+    title: str = "CNN vs. Classical ML — Validation Comparison",
+    subtitle: str = (
+        "Identical 69,790-sample stratified validation split (official test partition untouched)"
+    ),
 ) -> Path:
-    """Compare CNN checkpoint(s) against Phase 4 classical ML baselines on validation split."""
+    """Compare CNN checkpoint(s) against Phase 4 classical ML baselines."""
     row_h = 64
     header_h = 92
     footer_h = 56
@@ -175,13 +180,8 @@ def render_cnn_vs_classical_chart(
     f_lbl = _load_font(13)
     f_num = _load_font(12)
 
-    draw.text((28, 22), "CNN vs. Classical ML — Validation Comparison", fill=_FG, font=f_title)
-    draw.text(
-        (28, 52),
-        "Identical 69,790-sample stratified validation split (official test partition untouched)",
-        fill=_MUTED,
-        font=f_sub,
-    )
+    draw.text((28, 22), title, fill=_FG, font=f_title)
+    draw.text((28, 52), subtitle, fill=_MUTED, font=f_sub)
 
     lx = width - 380
     for label, col in (("Accuracy", _AMBER), ("Macro F1", _INFO), ("Weighted F1", _OK)):
