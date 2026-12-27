@@ -15,6 +15,8 @@ from PIL import Image
 
 from inkvision.exceptions import ArtifactError, ConfigurationError, InkVisionError
 from inkvision.inference.schemas import (
+    CALIBRATION_FILENAME,
+    DEFAULT_MODEL_RELATIVE_DIR,
     PredictionCandidate,
     PredictionResult,
     format_readable_character_name,
@@ -31,9 +33,6 @@ from inkvision.preprocessing.config import (
 )
 from inkvision.preprocessing.pipeline import ImagePreprocessor
 from inkvision.utils.paths import ProjectPaths
-
-DEFAULT_MODEL_RELATIVE_DIR = Path("artifacts/models/cnn/best")
-CALIBRATION_FILENAME = "calibration.json"
 
 _CACHE_LOCK = threading.Lock()
 _CACHED_PREDICTORS: dict[tuple[str, str, bool], InkVisionPredictor] = {}

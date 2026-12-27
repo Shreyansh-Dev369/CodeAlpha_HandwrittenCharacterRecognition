@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.config import (
     DEFAULT_TOP_K,
@@ -15,7 +15,10 @@ from app.config import (
 from app.errors import ModelUnavailableError, format_user_error
 from app.image_io import AnalysisViews, ValidatedInputImage, prepare_analysis_views
 from inkvision.exceptions import ArtifactError, InkVisionError
-from inkvision.inference import InkVisionPredictor, PredictionResult, get_default_predictor
+from inkvision.inference.schemas import PredictionResult
+
+if TYPE_CHECKING:
+    from inkvision.inference.predictor import InkVisionPredictor
 
 # Verified EMNIST ByClass lookalike clusters from Phase 6 evaluation.
 LOOKALIKE_CLUSTERS: tuple[tuple[str, ...], ...] = (
@@ -235,6 +238,8 @@ def load_predictor_safely(
     num_threads: int = 4,
 ) -> tuple[InkVisionPredictor | None, ModelStatus]:
     """Load the cached default predictor and return a safe status snapshot."""
+    from inkvision.inference import get_default_predictor
+
     target_dir = resolve_model_dir(model_dir)
     try:
         predictor = get_default_predictor(

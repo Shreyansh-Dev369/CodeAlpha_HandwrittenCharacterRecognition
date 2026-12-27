@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+DEFAULT_MODEL_RELATIVE_DIR = Path("artifacts/models/cnn/best")
+CALIBRATION_FILENAME = "calibration.json"
 
 
 def format_readable_character_name(character: str, group: str) -> str:
