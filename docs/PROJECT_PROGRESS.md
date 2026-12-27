@@ -6,13 +6,14 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 3 — Image Preprocessing, Data Exploration & Pipeline
+- **Active Phase:** Phase 4 — Classical Machine Learning Baselines (complete locally; Phase 5 CNN not started)
 - **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
 - **Phase 2 Status:** Complete locally (`cf6a822`, `349b01e`, `d3ef6f4`)
-- **Phase 3 Status:** Complete locally (see verification and push blockers below)
+- **Phase 3 Status:** Complete locally (`670e4aa`, `7281b6f`, `5976664`)
+- **Phase 4 Status:** Complete locally (see validation results, verification, and push blockers below)
 - **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass (`697,932` train / `116,323` test / `814,255` total)
 - **Preprocessing & DataLoaders Implemented:** Yes (`v1.0.0`, `unit_scale` `[0.0, 1.0]`, oriented `uint8` memmap cache)
-- **Models Trained:** No (no accuracy or benchmark metrics exist yet)
+- **Models Trained:** Classical ML baselines only (validation-only; `official_test` untouched for Phase 6). Best validation baseline: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`). No CNN trained yet.
 - **Streamlit App Built:** No
 
 ---
@@ -79,14 +80,40 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ---
 
+## Phase 4 Deliverables Completed
+
+- **Modular classical ML package (`src/inkvision/models/classical/`):**
+  - `config.py` — `ClassicalExperimentConfig` (enforcing `evaluation_split="val"`), `assert_train_val_isolation`, `hash_indices`, `create_stratified_subset`.
+  - `models.py` — scikit-learn `Pipeline` factory (`dummy_majority`, `logreg_sgd`, `linear_svm_sgd`, `logreg_lbfgs`, `linear_svc`, `random_forest`) with train-only scaler support and feature/label validators.
+  - `training.py` — memory-safe streaming `partial_fit` (CSR sparse optimization for `unit_scale`, saving ~67% zero ops) + bounded subset fitting + `tracemalloc` heap tracking + global seeding.
+  - `prediction.py` — `predict_from_features`, batched `predict_batches`, and `predict_single_image` reusing `ImagePreprocessor` with optional Top-K scores.
+  - `evaluation.py` — genuine `sklearn.metrics` overall/per-class/per-group metrics, `classification_report`, `62×62` confusion matrix, error-destination matrix, top confused pairs, and error taxonomy (exact case pairs vs ambiguous digit-letter vs same-group vs other cross-group).
+  - `persistence.py` — atomic `joblib` + `metadata.json` save/load with SHA-256 checksum verification, schema/dimension validation, no-overwrite guard, `compression_level` tracking, optional `mmap_mode="r"` zero-copy reload, and round-trip prediction checker.
+  - `tracking.py` — software env capture, dataset manifest summary, per-run JSON/CSV/report/confusion-matrix outputs, and `results_summary.csv`.
+  - `visualization.py` — 4 darkroom-styled Pillow PNG charts (no `matplotlib` dependency required).
+- **CLI runner:** `scripts/train_classical_baselines.py` (never opens or loads the official test partition).
+- **Real validation benchmark (`628,142` train / `69,790` val, seed `42`, official test untouched):**
+  - **`random_forest_s30k` (selected best):** `val_acc=0.7565`, `macro_f1=0.5442`, `weighted_f1=0.7273` (`digit=0.9170`, `upper=0.6203`, `lower=0.5756`), trained on `30,000` stratified subset in `61.39s`; saved uncompressed (`401.05 MB`, `mmap_mode="r"` reload verified exact match across all `69,790` val samples).
+  - `linear_svm_sgd_a1e5`: `val_acc=0.6895`, `macro_f1=0.4883`, `weighted_f1=0.6615` (`1.00 MB`, `166.00s`).
+  - `logreg_sgd_a1e4`: `val_acc=0.6905`, `macro_f1=0.4867`, `weighted_f1=0.6595` (`1.07 MB`, `178.41s`).
+  - `logreg_sgd_a1e5`: `val_acc=0.6884`, `macro_f1=0.4865`, `weighted_f1=0.6603` (`1.08 MB`, `409.27s`).
+  - `linear_svm_sgd_a1e4`: `val_acc=0.6894`, `macro_f1=0.4828`, `weighted_f1=0.6598` (`1.01 MB`, `166.93s`).
+  - `logreg_sgd_std_a1e3` (train-only `StandardScaler`): `val_acc=0.6584`, `macro_f1=0.4484`, `weighted_f1=0.6333` (`0.54 MB`, `625.29s`).
+  - `dummy_majority`: `val_acc=0.0550`, `macro_f1=0.0017`, `weighted_f1=0.0057` (`0.06s`).
+- **Key error-analysis finding:** `83.14%` of `random_forest_s30k` errors (`14,130 / 16,995`) occur on letters; `48.09%` are ambiguous digit-letter (`33.62%`) or exact upper/lower case pairs (`14.47%`). Lowercase `c`, `o`, `q`, `s` scored `0.0000` F1.
+- **Documentation & tests:** Created `docs/CLASSICAL_ML_RESULTS.md`; updated `README.md` and `docs/PROJECT_PROGRESS.md`; added `tests/test_classical_config_and_isolation.py` and `tests/test_classical_pipeline.py` (CI-safe via `importorskip("sklearn")` / `importorskip("joblib")`).
+
+---
+
 ## Verification Results
 
 - **Phase 1 baseline:** Ruff passed; Pytest `44 passed`.
 - **Phase 2 baseline:** Ruff passed; Pytest `60 passed`.
-- **Phase 3 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
-- **Phase 3 Ruff format (`python -m ruff format --check .`):** Passed (`45 files already formatted`).
-- **Phase 3 Pytest (`python -m pytest -v --basetemp <scratch>`):** Passed (`73 passed in 4.39s`, including PyTorch `Dataset`/`DataLoader`/augmentation tests).
-- **Host env note:** Set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` on this Windows host when importing NumPy/PyTorch/OpenCV/scikit-learn together (`FreeVirtualMB` dipped to `541 MB` without it, causing an OpenBLAS allocation error).
+- **Phase 3 baseline:** Ruff passed; Pytest `73 passed`.
+- **Phase 4 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
+- **Phase 4 Ruff format (`python -m ruff format --check .`):** Passed (`58 files already formatted`).
+- **Phase 4 Pytest:** Passed (`89 passed` total: `84/84` non-path tests + `5/5` `tests/test_paths.py` re-run with external `--basetemp`; note running `--basetemp` inside `d:\ML-03` triggers `test_get_project_root_raises_when_marker_missing` because upward search finds `pyproject.toml`).
+- **Host env note:** Set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` on this Windows host. Use `compress=0` + `mmap_mode="r"` for large tree artifacts when `FreeVirtualMemory` is `< 1 GB`.
 - **Push to `origin main`:** Blocked — `origin` remote is not configured.
 
 ---
@@ -98,19 +125,18 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
    git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
    git push -u origin main
    ```
-2. **Host virtual memory headroom:** Close heavy background apps or enlarge the Windows pagefile before Phase 4/5 training. Always set single-thread BLAS env vars during heavy imports.
+2. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` remained `~630–755 MiB`, and `C:` briefly ran low during scratch decompression (`D:` has `~45 GB` free). Close heavy background apps or enlarge the pagefile before Phase 5 CNN training, and keep scratch/artifact files on `D:`.
 
 ---
 
-## Next Phase — Phase 4: Classical ML Baselines
+## Next Phase — Phase 5: PyTorch CNN Architecture & Training
 
 **Prerequisites (all met locally):**
-- Oriented `uint8` memmap cache in `data/interim/emnist/`.
-- Deterministic stratified train/val index helper (`create_train_val_indices`) keeping official test isolated.
-- Shared `ImagePreprocessor` (`unit_scale`, `v1.0.0`) and `iter_flattened_batches` yielding `(B, 784)` `float32`.
-- Real class imbalance and ambiguity profile documented in `docs/DATA_EXPLORATION.md`.
+- Verified EMNIST ByClass memmap cache in `data/interim/emnist/`.
+- Deterministic stratified split helper (`create_train_val_indices`, seed `42`, `val_fraction=0.1`) matching Phase 4 exact index hashes.
+- Official test set (`116,323`) remains strictly untouched for Phase 6 final evaluation.
+- Quantitative classical baseline target to beat on validation: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`).
 
-**Phase 4 scope:**
-1. Implement classical scikit-learn baseline(s) (e.g., Logistic Regression / LinearSVC / SGDClassifier suitable for memory-bounded `(B, 784)` streaming or stratified subsets — justify any subsampling explicitly).
-2. Evaluate on validation and final official test split with accuracy, macro F1, weighted F1, and per-group metrics.
-3. Persist reproducible artifact bundle + JSON manifest under git-ignored `artifacts/`.
+**Phase 5 scope (do NOT start until instructed):**
+1. Design and train compact PyTorch CNN(s) targeting minority letter recall and 2D spatial invariance.
+2. Evaluate strictly on the exact same `69,790`-sample validation split before Phase 6 final test comparison.
