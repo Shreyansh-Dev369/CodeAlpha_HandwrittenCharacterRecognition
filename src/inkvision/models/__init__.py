@@ -1,1 +1,1 @@
-"""Classical ML baselines and PyTorch CNN model definitions (planned phase)."""
+"""Model definitions: classical ML baselines (Phase 4) and future PyTorch CNNs."""
