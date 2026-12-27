@@ -1,8 +1,8 @@
 # InkVision — Handwritten Character Recognition
 
-**InkVision** is a 62-class handwritten character recognition project built for the **CodeAlpha Machine Learning Internship** (`CodeAlpha_HandwrittenCharacterRecognition`). It targets the **EMNIST ByClass** dataset (digits `0–9`, uppercase `A–Z`, lowercase `a–z`) using classical machine-learning baselines, PyTorch convolutional neural networks, and a planned Streamlit web interface.
+**InkVision** is an **isolated handwritten character recognition** project (single character per run across **62 classes** — digits `0–9`, uppercase `A–Z`, lowercase `a–z` — **not** word or sentence transcription) built for the **CodeAlpha Machine Learning Internship** (`CodeAlpha_HandwrittenCharacterRecognition`). It targets the **EMNIST ByClass** dataset using classical scikit-learn baselines, a calibrated PyTorch CNN (`InkVisionCNN`), and a modular Streamlit web interface.
 
-> **Current Status — Phase 7 (Streamlit Application Complete Locally; Not Publicly Deployed):** **InkVision** (`app/streamlit_app.py`) integrates the finalized **`cnn_wce_aug_s150k`** PyTorch CNN (`1.03 MB`, test acc **`0.8607`**, macro F1 **`0.7335`**, weighted F1 **`0.8490`**, `ECE = 0.0139`, **`0.72 ms`** end-to-end CPU single-image via `InkVisionPredictor`). Interactive drawing canvas (`st.components.v2.component`), PNG/JPG/JPEG upload, Top-5 ranked predictions, crisp `28×28` analysis previews, and verified methodology/limitation views are complete locally. See [docs/USER_GUIDE.md](docs/USER_GUIDE.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and [docs/FINAL_EVALUATION.md](docs/FINAL_EVALUATION.md). **Public deployment and `origin` remote push belong to Phase 8.**
+> **Current Status — Phase 8 (Final Audit Complete Locally; Not Publicly Deployed):** Phases 1–7 are complete and verified locally (`111 passed`, Ruff clean, SHA-256 artifact chain verified, live browser QA passed). Final default model: **`cnn_wce_aug_s150k`** (`1.03 MB`, official test acc **`86.07%`**, macro F1 **`0.7335`**, weighted F1 **`0.8490`**, calibrated `ECE = 0.0139`, **`1.97 ms`** end-to-end `280×280` PIL → Top-5 / **`0.72 ms`** canonical `28×28` on CPU). See [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md), [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md), and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **Public deployment and `origin` remote push remain pending.**
 
 ---
 
@@ -37,6 +37,18 @@ streamlit run app/streamlit_app.py
 - **Deployment status:** Streamlit Community Cloud config (`.streamlit/config.toml`) and deployment guide ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) are prepared locally. Public deployment is deferred to Phase 8 pending Git remote setup and model artifact hosting approval (git-ignored `1.03 MB` checkpoint).
 
 ![InkVision Streamlit Recognition Workspace](docs/assets/inkvision_workspace.png)
+
+### Example Predictions (Verified Local Live-Model Run)
+
+Synthetic `280×280` single-character inputs run locally through `app/service.py` + `cnn_wce_aug_s150k`:
+
+| Input | Source | Top-1 Prediction | Calibrated Conf. | Diagnostic Notice |
+|---|---|---|---:|---|
+| Drawn `'7'` | Canvas PNG | `digit '7'` | `99.9%` | None |
+| Drawn `'3'` | Canvas PNG | `digit '3'` | `100.0%` | None |
+| Drawn `'0'` | Uploaded PNG | `digit '0'` | `75.9%` | `Lookalike group detected (0 / O / o)` |
+| Drawn `'T'` | Uploaded JPEG | `uppercase 'T'` | `99.6%` | None (polarity inverted automatically) |
+| Blank sheet | Uploaded PNG | — | — | `No ink detected` |
 
 ## Technology Stack
 
@@ -81,6 +93,11 @@ pytest
 
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for full ML/app installation commands and Windows notes.
 
+## License
+
+- **Repository source code:** No `LICENSE` file has been selected or committed yet; confirm the desired license (e.g., MIT) before public distribution.
+- **EMNIST ByClass dataset:** Subject to the NIST attribution and U.S. government public-domain / AS-IS terms summarized below and in [docs/DATASET_CARD.md](docs/DATASET_CARD.md).
+
 ## Dataset Attribution & Licensing
 
 InkVision is designed for the **EMNIST ByClass** dataset:
@@ -94,6 +111,8 @@ InkVision is designed for the **EMNIST ByClass** dataset:
 ## Documentation
 
 - [Project Progress & Handoff](docs/PROJECT_PROGRESS.md)
+- [Final Quality & Security Audit](docs/FINAL_AUDIT.md)
+- [Release Notes (v0.1.0)](docs/RELEASE_NOTES.md)
 - [User Guide](docs/USER_GUIDE.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
 - [Dataset Card (EMNIST ByClass)](docs/DATASET_CARD.md)

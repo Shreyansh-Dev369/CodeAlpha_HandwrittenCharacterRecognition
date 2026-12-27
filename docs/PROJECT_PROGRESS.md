@@ -6,18 +6,19 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 7 — Premium Streamlit Application & User Experience (complete locally; not publicly deployed; Phase 8 deployment & audit not started)
+- **Active Phase:** Phase 8 — Final Quality Audit, Security, GitHub & Deployment (audit complete locally; external remote/hosting/deployment steps blocked on manual user action)
 - **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
 - **Phase 2 Status:** Complete locally (`cf6a822`, `349b01e`, `d3ef6f4`)
 - **Phase 3 Status:** Complete locally (`670e4aa`, `7281b6f`, `5976664`)
 - **Phase 4 Status:** Complete locally (`aea8509`, `7e40144`, `d81415c`)
 - **Phase 5 Status:** Complete locally (`46b071a`, `3e57ec7`, `fde3eed`, `a796890`)
 - **Phase 6 Status:** Complete locally (`56f1db1`, `52177f3`, `d1b9237`)
-- **Phase 7 Status:** Complete locally (see deliverables, live browser QA fixes, and deployment blockers below)
+- **Phase 7 Status:** Complete locally (`ac669ab`, `87e3aeb`, `c65e4d4`, `12cdb71`)
+- **Phase 8 Status:** Local audit, verification, and documentation complete (see `docs/FINAL_AUDIT.md` & `docs/RELEASE_NOTES.md`); push and public deployment blocked below
 - **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass (`697,932` train / `116,323` test / `814,255` total)
 - **Preprocessing & DataLoaders Implemented:** Yes (`v1.0.0`, `unit_scale` `[0.0, 1.0]`, oriented `uint8` memmap cache)
 - **Models Evaluated on Official Test (ONCE):** Yes — frozen `cnn_wce_aug_s150k` (`test_acc = 0.8607`, `macro_f1 = 0.7335`, `weighted_f1 = 0.8490`, `ECE = 0.0139`, `1.03 MB`) selected over `random_forest_s30k` (`test_acc = 0.7559`, `macro_f1 = 0.5431`, `weighted_f1 = 0.7266`, `401.05 MB`).
-- **Streamlit App Built:** Yes (`app/streamlit_app.py`; local QA passed; public deployment belongs to Phase 8)
+- **Streamlit App Built:** Yes (`app/streamlit_app.py`; local QA & live user-journey verified; not publicly deployed)
 
 ---
 
@@ -169,6 +170,21 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ---
 
+## Phase 8 Final Audit & Release Status
+
+- **Audit report:** [FINAL_AUDIT.md](FINAL_AUDIT.md)
+- **Release notes:** [RELEASE_NOTES.md](RELEASE_NOTES.md)
+- **Completed locally:**
+  - Verified full SHA-256 artifact chain (`best_checkpoint.pt`, `calibration.json`, `random_forest_s30k/model.joblib`, `emnist_manifest.json`, `class_mapping.json`) against `selection_freeze.json`, `model_metadata.json`, and `final_model_manifest.json`.
+  - Verified zero hardcoded paths, zero unsafe deserialization (`weights_only=True`), zero network calls in `app/` and `src/inkvision/inference/`, zero secrets in tracked files or Git history, and zero committed datasets/weights.
+  - Profiled CPU runtime (`39.8 ms` cold model load+warmup, `1.97 ms` mean `280×280` PIL → Top-5, `2.24 MB` peak Python heap, `484.5 ms` cold `AppTest` / `24.2 ms` warm rerun).
+  - Ran ad hoc `mypy` (`0` errors in `app/`, `54` annotation-narrowing errors in `src/inkvision/`; not configured in CI).
+  - Verified TOML/YAML configs (`.streamlit/config.toml`, `pyproject.toml`, `.github/workflows/tests.yml`).
+  - Updated stale documentation (`docs/ARCHITECTURE.md`, `docs/PREPROCESSING.md`, `docs/DESIGN_SYSTEM.md`, `docs/DEPLOYMENT.md`, `README.md`) and `pyproject.toml` classifier (`3 - Alpha`).
+- **Unavailable checks (honestly noted):** `pip-audit`, `safety`, and `bandit` are not installed; GitHub Actions and Python `3.12` CI have not executed on GitHub due to missing `origin` remote.
+
+---
+
 ## Verification Results
 
 - **Phase 1 baseline:** Ruff passed; Pytest `44 passed`.
@@ -193,14 +209,12 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
    git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
    git push -u origin main
    ```
-2. **Model artifact hosting for Streamlit Community Cloud:** `artifacts/models/cnn/best/` (`1.03 MB` checkpoint + `12.6 KB` metadata + `1.1 KB` calibration) is git-ignored per repository policy. Phase 8 must approve either a GitHub Release / Hugging Face Hub SHA-256-verified fetch OR an explicit `.gitignore` allowlist before public deployment.
-3. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stays tight and `C:` is near full (`~1.67 GB` free; `D:` has `~41.66 GB` free). Keep artifacts/scratch on `D:`.
+2. **Model artifact hosting for Streamlit Community Cloud:** `artifacts/models/cnn/best/` (`1.03 MB` checkpoint + `12.6 KB` metadata + `1.1 KB` calibration) is git-ignored per repository policy. Approve either a GitHub Release / Hugging Face Hub SHA-256-verified fetch OR an explicit `.gitignore` allowlist before public deployment.
+3. **Repository `LICENSE` file:** Not yet selected or created (dataset terms are documented separately in `docs/DATASET_CARD.md`).
+4. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stays tight and `C:` is near full (`~1.67 GB` free; `D:` has `~41.66 GB` free). Keep artifacts/scratch on `D:`.
 
 ---
 
-## Next Phase — Phase 8: Final Deployment & Repository Audit
+## Final State (End of Phase 8)
 
-**Prerequisites (local app complete; awaiting deployment decisions):**
-- Resolve `origin` remote URL and push `main`.
-- Choose approved hosting strategy for the `1.03 MB` finalized `InkVisionCNN` inference bundle (`docs/DEPLOYMENT.md`).
-- Deploy to Streamlit Community Cloud (`app/streamlit_app.py`, Python `3.12`) and run final repository audit.
+InkVision `v0.1.0` is **complete, audited, and verified locally** on branch `main`. No public URL or successful cloud deployment is claimed until the manual GitHub remote, artifact hosting, and Streamlit Community Cloud authorization steps above are completed.

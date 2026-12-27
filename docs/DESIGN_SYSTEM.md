@@ -1,6 +1,6 @@
 # InkVision Design System
 
-> **Status:** Design specification only. The Streamlit interface has **not** been implemented yet.
+> **Status:** Implemented in Phase 7 (`app/theme.py`, `.streamlit/config.toml`). Note: the final Streamlit palette evolved from the initial Phase 1 dark-canvas tokens below to the **warm off-white archival rag paper (`#F4F1EA`)** background paired with **graphite (`#1E2126`)** readout/masthead surfaces, **Prussian fountain-pen blue (`#1D4263`)**, and **Drafting Amber (`#E0A33A`)** accents, while retaining the typography stack, hairline geometry, calligraphy guides, nearest-neighbor `28×28` previews, and ambiguity cues.
 
 ## 1. Visual Identity & Direction
 

@@ -1,7 +1,7 @@
 # InkVision Image Preprocessing Pipeline
 
 > **Pipeline version:** `1.0.0` (`inkvision.preprocessing.PREPROCESSING_VERSION`)
-> **Status:** Implemented and tested. No models have been trained yet.
+> **Status:** Implemented, tested, and shared across classical ML, PyTorch CNN training/evaluation, `InkVisionPredictor`, and the Streamlit application.
 
 ---
 
@@ -20,7 +20,7 @@
 | Dataset single image | `(1, 28, 28)` | `float32` | `[0.0, 1.0]` | `ImagePreprocessor.preprocess_dataset_image` |
 | CNN batch / DataLoader | `(N, 1, 28, 28)` | `float32` | `[0.0, 1.0]` | `create_dataloaders` / `preprocess_batch(flatten=False)` |
 | Classical ML batch | `(N, 784)` | `float32` | `[0.0, 1.0]` | `iter_flattened_batches` / `preprocess_batch(flatten=True)` |
-| Future Streamlit inference | `(1, 1, 28, 28)` | `float32` | `[0.0, 1.0]` | `ImagePreprocessor.preprocess_for_inference` |
+| Streamlit inference | `(1, 1, 28, 28)` | `float32` | `[0.0, 1.0]` | `ImagePreprocessor.preprocess_for_inference` |
 
 ## 3. Normalization Strategy
 

@@ -1,6 +1,6 @@
 # InkVision System Architecture
 
-This document defines the end-to-end architecture for **InkVision — Handwritten Character Recognition** and clearly separates what is **implemented** in Phase 1 from what is **planned** for subsequent phases.
+This document describes the end-to-end architecture for **InkVision — Handwritten Character Recognition** (`CodeAlpha_HandwrittenCharacterRecognition`) as implemented through Phase 8.
 
 ## 1. Implementation Status Summary
 
@@ -13,39 +13,30 @@ This document defines the end-to-end architecture for **InkVision — Handwritte
 | Reproducibility seed helper | `src/inkvision/utils/seed.py` | Implemented |
 | Logging configuration | `src/inkvision/utils/logging.py` | Implemented |
 | CI workflow (Ruff + Pytest) | `.github/workflows/tests.yml` | Implemented |
-| Foundation unit tests | `tests/test_*.py` | Implemented |
 | Dataset ingestion, IDX parsing, orientation & validation | `src/inkvision/data/`, `scripts/acquire_emnist.py`, `scripts/validate_emnist.py` | Implemented |
 | Image preprocessing, memmap cache, loaders, augmentation & EDA | `src/inkvision/preprocessing/`, `scripts/explore_emnist.py` | Implemented |
-| Classical ML & PyTorch CNN models | `src/inkvision/models/` | Planned |
-| Training loop & checkpointing | `src/inkvision/training/` | Planned |
-| Evaluation & confusion analysis | `src/inkvision/evaluation/` | Planned |
-| Shared inference engine | `src/inkvision/inference/` | Planned |
-| Remaining CLI orchestration scripts | `scripts/` | Planned |
-| Streamlit web application | `app/streamlit_app.py`, `app/components/` | Planned |
+| Classical ML baselines & persistence | `src/inkvision/models/classical/`, `scripts/train_classical_baselines.py` | Implemented |
+| PyTorch CNN architecture, training & checkpointing | `src/inkvision/models/cnn/`, `scripts/train_cnn.py` | Implemented |
+| Calibration & one-shot final evaluation | `src/inkvision/evaluation/`, `scripts/evaluate_final_test.py` | Implemented |
+| Decoupled inference interface | `src/inkvision/inference/` | Implemented |
+| Modular Streamlit web application | `app/streamlit_app.py`, `app/components/`, `app/service.py`, `app/image_io.py`, `app/theme.py` | Implemented (local) |
+| Unit, pipeline, inference & Streamlit `AppTest` suite | `tests/test_*.py` | Implemented (`111` tests) |
+| Public cloud deployment & `origin` push | GitHub remote / Streamlit Community Cloud | Pending (see `docs/DEPLOYMENT.md`) |
 
 ## 2. End-to-End Architecture Flow
 
 ```mermaid
 flowchart LR
-    subgraph Implemented["Implemented (Phase 1)"]
-        CFG["config.py + exceptions.py"]
-        UTIL["utils/ (paths, seed, logging)"]
-    end
+    RAW["EMNIST ByClass (data/raw)"]
+    DATA["data/ (IDX + mapping verification)"]
+    PREP["preprocessing/ (ImagePreprocessor v1.0.0)"]
+    CML["models/classical/ (baselines)"]
+    CNN["models/cnn/ (InkVisionCNN)"]
+    EVAL["evaluation/ (calibration + final test)"]
+    ART["artifacts/ (weights + manifests, git-ignored)"]
+    INF["inference/ (InkVisionPredictor)"]
+    UI["app/ (Streamlit + v2 HTML5 Canvas)"]
 
-    subgraph Planned["Planned (Phases 2-8)"]
-        RAW["EMNIST ByClass (data/raw)"]
-        DATA["data/ (ingestion + mapping verification)"]
-        PREP["preprocessing/ (shared transform)"]
-        CML["models/ (classical ML baselines)"]
-        CNN["models/ + training/ (PyTorch CNNs)"]
-        EVAL["evaluation/ (metrics + confusion)"]
-        ART["artifacts/ (weights + manifest JSON)"]
-        INF["inference/ (loader + Top-K API)"]
-        UI["app/ (Streamlit UI)"]
-    end
-
-    CFG --> DATA
-    UTIL --> DATA
     RAW --> DATA --> PREP
     PREP --> CML --> EVAL
     PREP --> CNN --> EVAL
@@ -57,7 +48,7 @@ flowchart LR
     INF --> UI
 ```
 
-## 3. Planned Subsystems
+## 3. Subsystems
 
 ### 3.1 Dataset Ingestion (`src/inkvision/data/`)
 - **Target dataset:** EMNIST ByClass (62 classes: 10 digits, 26 uppercase letters, 26 lowercase letters; `28×28` grayscale images).
@@ -113,8 +104,9 @@ Because EMNIST ByClass is heavily class-imbalanced and mixes visually ambiguous 
 - Primary target: **Streamlit Community Cloud** on CPU, using Python `3.12` (`.python-version`) and `opencv-python-headless` to avoid system GUI library dependencies (`libGL.so`).
 - Only inference-sized assets (or downloaded release artifacts fetched safely at startup) should be wired into production deployment; raw EMNIST data is never bundled into the deployed app.
 
-## 4. Non-Goals in Phase 1
-- No dataset download or metadata generation.
-- No preprocessing, training, evaluation, or inference code.
-- No Streamlit UI code or placeholder predictions.
-- No complex YAML/Hydra configuration framework; `src/inkvision/config.py` uses typed stdlib dataclasses as the single source of truth.
+## 4. Architectural Constraints & Non-Goals
+- Single-character scope only (no word/sentence segmentation or OCR transcription).
+- No database, user accounts, or persistent upload storage; all user inputs stay in memory.
+- No Hydra/YAML config sprawl; typed stdlib dataclasses remain the configuration source of truth.
+- `app/` and `src/inkvision/inference/` maintain zero imports of training code, `scikit-learn`, `joblib`, `matplotlib`, or `opencv`.
+- No raw datasets or trained weights committed to Git without an approved hosting exception (see [DEPLOYMENT.md](DEPLOYMENT.md)).
