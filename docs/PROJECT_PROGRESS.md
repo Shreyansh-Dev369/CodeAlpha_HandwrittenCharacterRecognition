@@ -6,11 +6,12 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 2 — EMNIST ByClass Dataset Acquisition & Validation
+- **Active Phase:** Phase 3 — Image Preprocessing, Data Exploration & Pipeline
 - **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
-- **Phase 2 Status:** Complete locally (see verification and push blockers below)
-- **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass under git-ignored `data/raw/emnist/` (`697,932` train / `116,323` test / `814,255` total, `integrity_passed=true`)
-- **Preprocessing Pipeline Implemented:** No (only orientation transform verified for dataset reading)
+- **Phase 2 Status:** Complete locally (`cf6a822`, `349b01e`, `d3ef6f4`)
+- **Phase 3 Status:** Complete locally (see verification and push blockers below)
+- **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass (`697,932` train / `116,323` test / `814,255` total)
+- **Preprocessing & DataLoaders Implemented:** Yes (`v1.0.0`, `unit_scale` `[0.0, 1.0]`, oriented `uint8` memmap cache)
 - **Models Trained:** No (no accuracy or benchmark metrics exist yet)
 - **Streamlit App Built:** No
 
@@ -63,14 +64,29 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ---
 
+## Phase 3 Deliverables Completed
+
+- **Shared preprocessing (`src/inkvision/preprocessing/`):**
+  - `config.py` — `PREPROCESSING_VERSION = "1.0.0"`, `NormalizationConfig` (default `unit_scale` `[0, 255] -> [0.0, 1.0]`, optional train-only `standardize`), `AugmentationConfig` (default `enabled=False`, flips disallowed, rotation `<= 15°`), `PreprocessingConfig`.
+  - `validation.py` — grayscale/RGBA loader, canonical `28×28` validation, verified Phase 2 orientation reuse, border-median polarity adaptation, aspect-preserving `20×20` crop/center `BICUBIC` resize, float32 normalization.
+  - `pipeline.py` — single shared `ImagePreprocessor` returning `(N, 1, 28, 28)` or `(N, 784)` `float32`, `fit_train_normalization_stats`, `to_tensor`, `preprocess_for_inference`.
+  - `augmentation.py` — lazy `torchvision` training-only `RandomAffine` + optional noise clamp (returns `None` when disabled).
+  - `dataset.py` — oriented `uint8` memmap cache (`data/interim/emnist/`, `639,190,687` bytes), deterministic stratified train/val split strictly inside official train, classical `(B, 784)` batch iterator, PyTorch `Dataset` / `DataLoader` bundle forbidding evaluation transforms and shuffling only train.
+  - `exploration.py` + `scripts/explore_emnist.py` — streaming exploration (`24.91s`, `64.92 MB` peak Python heap) + 6 Pillow diagnostic charts under git-ignored `artifacts/diagnostics/exploration/` and `data/metadata/exploration_summary.json`.
+- **Key exploration findings:** `66.78%` pure zero background, `32.86%` anti-aliased midtones (`1–254`), `0.37%` saturated `255`; active pixels train mean `260.45 ± 66.97` (`min=52`, `max=516`); tight train/test alignment; real atypical glyphs (`i`/`l` at `52 px`, `8` at `516 px`, cursive `m` at `w/h=6.50`).
+- **Documentation:** Created `docs/PREPROCESSING.md` and `docs/DATA_EXPLORATION.md`; updated `README.md`, `docs/ARCHITECTURE.md`, and `docs/PROJECT_PROGRESS.md`.
+- **Tests:** Added `tests/test_preprocessing_pipeline.py` and `tests/test_preprocessing_dataset.py` (synthetic fixtures; PyTorch loader test runs locally via `importorskip("torch")`).
+
+---
+
 ## Verification Results
 
-- **Phase 1 baseline:** Ruff check & format passed; Pytest `44 passed`.
-- **Phase 2 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
-- **Phase 2 Ruff format (`python -m ruff format --check .`):** Passed (`34 files already formatted`).
-- **Phase 2 Pytest (`python -m pytest -v --basetemp <scratch>`):** Passed (`60 passed in 0.40s`).
-  - *Environment note:* Same Windows temp ACL quirk (`C:\Users\LENOVO\AppData\Local\Temp\pytest-of-SVKM`); passing `--basetemp` resolved it cleanly.
-- **CI update:** Added lightweight `data` extra (`numpy`, `pillow`) in `pyproject.toml` and updated `.github/workflows/tests.yml` to install `.[data,dev]` (still no PyTorch or dataset downloads in CI).
+- **Phase 1 baseline:** Ruff passed; Pytest `44 passed`.
+- **Phase 2 baseline:** Ruff passed; Pytest `60 passed`.
+- **Phase 3 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
+- **Phase 3 Ruff format (`python -m ruff format --check .`):** Passed (`45 files already formatted`).
+- **Phase 3 Pytest (`python -m pytest -v --basetemp <scratch>`):** Passed (`73 passed in 4.39s`, including PyTorch `Dataset`/`DataLoader`/augmentation tests).
+- **Host env note:** Set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` on this Windows host when importing NumPy/PyTorch/OpenCV/scikit-learn together (`FreeVirtualMB` dipped to `541 MB` without it, causing an OpenBLAS allocation error).
 - **Push to `origin main`:** Blocked — `origin` remote is not configured.
 
 ---
@@ -82,19 +98,19 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
    git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
    git push -u origin main
    ```
-2. **Host virtual memory headroom:** RAM remained constrained (`~800–924 MB` free virtual/physical during Phase 2). Keep batch/chunk sizes bounded and consider expanding the Windows pagefile before Phase 4/5 PyTorch CNN training.
+2. **Host virtual memory headroom:** Close heavy background apps or enlarge the Windows pagefile before Phase 4/5 training. Always set single-thread BLAS env vars during heavy imports.
 
 ---
 
-## Next Phase — Phase 3: Shared Preprocessing Pipeline & Data Loaders
+## Next Phase — Phase 4: Classical ML Baselines
 
 **Prerequisites (all met locally):**
-- Verified `data/raw/emnist/` files matching checksums in `docs/DATASET_CARD.md`.
-- Official class mapping parsed from `emnist-byclass-mapping.txt` (`data/metadata/class_mapping.json`).
-- Confirmed upright orientation transform (`inkvision.data.orientation.orient_emnist_image`).
-- Official train/test split preserved (`697,932` / `116,323`); validation split must be carved strictly from official train.
+- Oriented `uint8` memmap cache in `data/interim/emnist/`.
+- Deterministic stratified train/val index helper (`create_train_val_indices`) keeping official test isolated.
+- Shared `ImagePreprocessor` (`unit_scale`, `v1.0.0`) and `iter_flattened_batches` yielding `(B, 784)` `float32`.
+- Real class imbalance and ambiguity profile documented in `docs/DATA_EXPLORATION.md`.
 
-**Phase 3 scope:**
-1. Implement canonical shared preprocessing (`src/inkvision/preprocessing/`) supporting both EMNIST arrays and real-world canvas/upload images (grayscale, polarity normalization, bounding-box crop, aspect-preserving resize, center padding to `28×28`, normalization).
-2. Implement deterministic train/val split helper isolated from the official test set.
-3. Add unit tests verifying train-serve preprocessing parity and shape/dtype invariants.
+**Phase 4 scope:**
+1. Implement classical scikit-learn baseline(s) (e.g., Logistic Regression / LinearSVC / SGDClassifier suitable for memory-bounded `(B, 784)` streaming or stratified subsets — justify any subsampling explicitly).
+2. Evaluate on validation and final official test split with accuracy, macro F1, weighted F1, and per-group metrics.
+3. Persist reproducible artifact bundle + JSON manifest under git-ignored `artifacts/`.

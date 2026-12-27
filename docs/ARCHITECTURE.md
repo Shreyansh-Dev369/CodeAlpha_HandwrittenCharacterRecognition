@@ -15,7 +15,7 @@ This document defines the end-to-end architecture for **InkVision — Handwritte
 | CI workflow (Ruff + Pytest) | `.github/workflows/tests.yml` | Implemented |
 | Foundation unit tests | `tests/test_*.py` | Implemented |
 | Dataset ingestion, IDX parsing, orientation & validation | `src/inkvision/data/`, `scripts/acquire_emnist.py`, `scripts/validate_emnist.py` | Implemented |
-| Image preprocessing pipeline | `src/inkvision/preprocessing/` | Planned |
+| Image preprocessing, memmap cache, loaders, augmentation & EDA | `src/inkvision/preprocessing/`, `scripts/explore_emnist.py` | Implemented |
 | Classical ML & PyTorch CNN models | `src/inkvision/models/` | Planned |
 | Training loop & checkpointing | `src/inkvision/training/` | Planned |
 | Evaluation & confusion analysis | `src/inkvision/evaluation/` | Planned |

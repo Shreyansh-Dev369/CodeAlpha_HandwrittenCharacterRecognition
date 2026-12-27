@@ -2,7 +2,7 @@
 
 **InkVision** is a 62-class handwritten character recognition project built for the **CodeAlpha Machine Learning Internship** (`CodeAlpha_HandwrittenCharacterRecognition`). It targets the **EMNIST ByClass** dataset (digits `0–9`, uppercase `A–Z`, lowercase `a–z`) using classical machine-learning baselines, PyTorch convolutional neural networks, and a planned Streamlit web interface.
 
-> **Current Status — Phase 2 (Dataset Acquired & Validated):** Official **EMNIST ByClass** (`697,932` train / `116,323` test / `814,255` total, `62` classes, `28×28` grayscale) has been downloaded, checksum-verified, orientation-checked, and documented in [docs/DATASET_CARD.md](docs/DATASET_CARD.md). **No preprocessing experiments, trained models, accuracy metrics, or Streamlit UI exist yet.**
+> **Current Status — Phase 3 (Preprocessing & Exploration Complete):** Shared preprocessing pipeline (`v1.0.0`), oriented `uint8` memmap cache, stratified train/val splitter, classical `(N, 784)` batching, PyTorch `Dataset`/`DataLoader` builders, training-only augmentation config (disabled by default), and real exploration charts/stats are implemented and verified. **No classical ML models, CNNs, accuracy metrics, or Streamlit UI exist yet.**
 
 ---
 
@@ -16,7 +16,7 @@
 ## Planned Capabilities
 
 - **Dataset verification pipeline** *(Implemented — Phase 2)*: resumable official acquisition, MD5/SHA-256 verification, streaming IDX parsing, transpose orientation check, exact duplicate/overlap auditing, and diagnostic preview grids.
-- **Shared preprocessing module** *(Planned)*: consistent `28×28` grayscale normalization shared between training and user canvas/upload inference.
+- **Shared preprocessing & EDA pipeline** *(Implemented — Phase 3)*: single `ImagePreprocessor` (`(N, 1, 28, 28)` and `(N, 784)` `float32`, `unit_scale` `[0, 1]`), oriented `uint8` memmap cache, deterministic stratified train/val split, PyTorch `DataLoader`s, disabled-by-default safe augmentation, and 6 real diagnostic plots. See [docs/PREPROCESSING.md](docs/PREPROCESSING.md) and [docs/DATA_EXPLORATION.md](docs/DATA_EXPLORATION.md).
 - **Classical ML baselines** *(Planned)*: scikit-learn reference models evaluated on official partitions.
 - **PyTorch CNN training & evaluation** *(Planned)*: reproducible training, early stopping, confusion analysis, and JSON artifact manifests.
 - **Streamlit Digital Writing Laboratory** *(Planned)*: interactive drawing canvas, image upload, Top-K predictions, and tensor preview styled per [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
@@ -78,6 +78,8 @@ InkVision is designed for the **EMNIST ByClass** dataset:
 
 - [Project Progress & Handoff](docs/PROJECT_PROGRESS.md)
 - [Dataset Card (EMNIST ByClass)](docs/DATASET_CARD.md)
+- [Preprocessing Pipeline](docs/PREPROCESSING.md)
+- [Data Exploration Report](docs/DATA_EXPLORATION.md)
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Design System](docs/DESIGN_SYSTEM.md)
 - [Development Guide](docs/DEVELOPMENT.md)
