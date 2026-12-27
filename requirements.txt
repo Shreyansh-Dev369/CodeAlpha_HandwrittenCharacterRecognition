@@ -18,5 +18,5 @@ matplotlib>=3.9,<4
 torch>=2.4,<3
 torchvision>=0.19,<1
 
-# Web application interface (implemented in a later phase)
-streamlit>=1.40,<2
+# Web application interface (Streamlit Components v2 drawing canvas included)
+streamlit>=1.53,<2

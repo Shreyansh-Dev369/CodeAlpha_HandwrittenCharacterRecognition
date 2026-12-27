@@ -39,7 +39,7 @@ ml = [
     "torchvision>=0.19,<1",
 ]
 app = [
-    "streamlit>=1.40,<2",
+    "streamlit>=1.53,<2",
 ]
 dev = [
     "pytest>=8.0,<10",
