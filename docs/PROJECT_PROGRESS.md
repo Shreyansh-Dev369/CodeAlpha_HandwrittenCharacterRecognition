@@ -6,17 +6,18 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 6 — Final Test Evaluation, Error Analysis & Model Optimization (complete locally; Phase 7 Streamlit app not started)
+- **Active Phase:** Phase 7 — Premium Streamlit Application & User Experience (complete locally; not publicly deployed; Phase 8 deployment & audit not started)
 - **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
 - **Phase 2 Status:** Complete locally (`cf6a822`, `349b01e`, `d3ef6f4`)
 - **Phase 3 Status:** Complete locally (`670e4aa`, `7281b6f`, `5976664`)
 - **Phase 4 Status:** Complete locally (`aea8509`, `7e40144`, `d81415c`)
 - **Phase 5 Status:** Complete locally (`46b071a`, `3e57ec7`, `fde3eed`, `a796890`)
-- **Phase 6 Status:** Complete locally (see official test metrics, verification, and push blockers below)
+- **Phase 6 Status:** Complete locally (`56f1db1`, `52177f3`, `d1b9237`)
+- **Phase 7 Status:** Complete locally (see deliverables, live browser QA fixes, and deployment blockers below)
 - **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass (`697,932` train / `116,323` test / `814,255` total)
 - **Preprocessing & DataLoaders Implemented:** Yes (`v1.0.0`, `unit_scale` `[0.0, 1.0]`, oriented `uint8` memmap cache)
 - **Models Evaluated on Official Test (ONCE):** Yes — frozen `cnn_wce_aug_s150k` (`test_acc = 0.8607`, `macro_f1 = 0.7335`, `weighted_f1 = 0.8490`, `ECE = 0.0139`, `1.03 MB`) selected over `random_forest_s30k` (`test_acc = 0.7559`, `macro_f1 = 0.5431`, `weighted_f1 = 0.7266`, `401.05 MB`).
-- **Streamlit App Built:** No
+- **Streamlit App Built:** Yes (`app/streamlit_app.py`; local QA passed; public deployment belongs to Phase 8)
 
 ---
 
@@ -146,6 +147,28 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ---
 
+## Phase 7 Deliverables Completed
+
+- **Modular Streamlit application (`app/`):**
+  - `app/streamlit_app.py` — thin entry point, `st.set_page_config`, `@st.cache_resource` predictor caching (avoiding caching transient missing-model failures), session-state orchestration, `Draw Character` / `Upload Image` workspace.
+  - `app/config.py` — upload limits (`5 MB`, PNG/JPG/JPEG), `INKVISION_MODEL_DIR` override, decimal SI `format_bytes`, verified Phase 6 evaluation snapshot loader (`artifacts/evaluation/final/` with documented fallback).
+  - `app/errors.py` — typed UI validation exceptions and non-leaky user messages.
+  - `app/image_io.py` — in-memory PNG/JPG/JPEG validation (EXIF transpose, alpha flattening, decompression-bomb cap, corrupt-file rejection), canvas PNG data URL decoder, single-pass `prepare_analysis_views` reusing shared `inkvision.preprocessing.validation` helpers with bit-for-bit parity, nearest-neighbor `28×28` and Prussian-ink tensor preview renderers.
+  - `app/service.py` — `ModelStatus`, `TopKDisplayRow`, `AmbiguityNotice`, `RecognitionResponse`, `run_recognition` delegating strictly to `InkVisionPredictor`.
+  - `app/theme.py` — editorial warm off-white paper (`#F4F1EA`) & graphite (`#1E2126`) design system, Prussian fountain-pen blue (`#1D4263`) & Drafting Amber (`#E0A33A`) accents, `Instrument Serif` / `IBM Plex Sans` / `IBM Plex Mono`, `compact_html` / `render_html` (eliminating CommonMark indented HTML code-block parsing), responsive `840px`/`680px` breakpoints, `prefers-reduced-motion`.
+  - `app/components/` — `canvas.py` (native `st.components.v2.component` mouse/touch/stylus HTML5 canvas with calligraphy guides behind the ink layer, nib weights `14/20/26 px`, Undo/Clear, zero extra third-party fork), `header.py`, `results.py`, `analysis.py`, `sections.py` (`How It Works`, `Model Information`, `About the Dataset`, `Limitations`).
+- **Deployment config & dependency update:** `.streamlit/config.toml` (`maxUploadSize = 5`, light warm-paper theme, `gatherUsageStats = false`), bumped `streamlit>=1.53,<2` in `pyproject.toml` and `requirements.txt`.
+- **Documentation & screenshot:** Created `docs/USER_GUIDE.md` and `docs/DEPLOYMENT.md`; captured verified desktop screenshot `docs/assets/inkvision_workspace.png`; updated `README.md` and `docs/PROJECT_PROGRESS.md`.
+- **Tests:** Added `tests/test_app_logic.py` (CI-safe pure Python/NumPy/Pillow tests) and `tests/test_app_streamlit.py` (service caching, parity, and Streamlit `AppTest` startup + graceful missing-model tests).
+- **Live browser QA findings caught & fixed:**
+  1. Eliminated CommonMark `<pre><code>` escaping inside Top-5 ranked bars and model comparison table rows via `compact_html` / `render_html`.
+  2. Fixed `768px` tablet horizontal overflow in `Draw Character` mode via single-column collapse below `840px`.
+  3. Aligned `01 · CAPTURE` / `02 · OUTPUT` horizontal dividers on a single line.
+  4. Added subtle backdrop behind the canvas empty hint text.
+  5. Switched `h2.iv-section-title` / `h3` selectors to descendant combinators matching Streamlit's wrapped `data-testid="stHeadingWithActionElements"` DOM (`15.2 px` uppercase eyebrow confirmed) and hid injected anchor icons inside custom plates.
+
+---
+
 ## Verification Results
 
 - **Phase 1 baseline:** Ruff passed; Pytest `44 passed`.
@@ -153,9 +176,11 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 - **Phase 3 baseline:** Ruff passed; Pytest `73 passed`.
 - **Phase 4 baseline:** Ruff passed; Pytest `89 passed`.
 - **Phase 5 baseline:** Ruff passed; Pytest `95 passed`.
-- **Phase 6 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
-- **Phase 6 Ruff format (`python -m ruff format --check .`):** Passed (`79 files already formatted`).
-- **Phase 6 Pytest (`python -m pytest -q --basetemp <external>`):** Passed (`101 passed`).
+- **Phase 6 baseline:** Ruff passed (`79 files`); Pytest `101 passed`.
+- **Phase 7 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
+- **Phase 7 Ruff format (`python -m ruff format --check .`):** Passed (`96 files already formatted`).
+- **Phase 7 Pytest (`python -m pytest -q --basetemp <external>`):** Passed (`111 passed`, `0 failed`).
+- **Phase 7 Live Browser QA (`http://127.0.0.1:8501`):** Passed desktop (`1280×800`), tablet (`768×1024`), and mobile (`390×844`) checks with zero JS console errors; interactive drawing canvas recognized a hand-drawn `'7'` at `99.9%` calibrated confidence (`2.66 ms` CPU).
 - **Host env note:** Use `--threads 4` for PyTorch CPU inference/training on this i5-1135G7. Set single-thread BLAS env vars for mixed NumPy/PyTorch/sklearn runs.
 - **Push to `origin main`:** Blocked — `origin` remote is not configured.
 
@@ -168,16 +193,14 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
    git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
    git push -u origin main
    ```
-2. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stays low (`~630–796 MiB`) and `C:` is near full (`D:` has `~45 GB` free). Keep artifacts/scratch on `D:`.
+2. **Model artifact hosting for Streamlit Community Cloud:** `artifacts/models/cnn/best/` (`1.03 MB` checkpoint + `12.6 KB` metadata + `1.1 KB` calibration) is git-ignored per repository policy. Phase 8 must approve either a GitHub Release / Hugging Face Hub SHA-256-verified fetch OR an explicit `.gitignore` allowlist before public deployment.
+3. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stays tight and `C:` is near full (`~1.67 GB` free; `D:` has `~41.66 GB` free). Keep artifacts/scratch on `D:`.
 
 ---
 
-## Next Phase — Phase 7: Streamlit Web Application
+## Next Phase — Phase 8: Final Deployment & Repository Audit
 
-**Prerequisites (all met locally):**
-- Finalized `InkVisionCNN` (`artifacts/models/cnn/best/`, `1.03 MB`, `calibration.json` `T=0.995929`, SHA-256 verified).
-- Decoupled `inkvision.inference.InkVisionPredictor` and cached `get_default_predictor()` ready with zero training/sklearn dependencies.
-- Official test metrics frozen and documented in `docs/FINAL_EVALUATION.md`.
-
-**Phase 7 scope (do NOT start until instructed):**
-1. Build the *Precision Digital Writing Laboratory* Streamlit interface per `docs/DESIGN_SYSTEM.md` (canvas drawing, image upload, Top-5 candidates with group tags, `28×28` tensor preview, clear disclaimers on lookalike ambiguity).
+**Prerequisites (local app complete; awaiting deployment decisions):**
+- Resolve `origin` remote URL and push `main`.
+- Choose approved hosting strategy for the `1.03 MB` finalized `InkVisionCNN` inference bundle (`docs/DEPLOYMENT.md`).
+- Deploy to Streamlit Community Cloud (`app/streamlit_app.py`, Python `3.12`) and run final repository audit.

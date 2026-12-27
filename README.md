@@ -2,7 +2,7 @@
 
 **InkVision** is a 62-class handwritten character recognition project built for the **CodeAlpha Machine Learning Internship** (`CodeAlpha_HandwrittenCharacterRecognition`). It targets the **EMNIST ByClass** dataset (digits `0–9`, uppercase `A–Z`, lowercase `a–z`) using classical machine-learning baselines, PyTorch convolutional neural networks, and a planned Streamlit web interface.
 
-> **Current Status — Phase 6 (Final Official Test Evaluation Complete):** Frozen candidates evaluated **once** on all **`116,323` official EMNIST ByClass test samples** after validation-only temperature calibration (`T = 0.9959`). Final default model: **`cnn_wce_aug_s150k`** (`InkVisionCNN`, `1.03 MB`, test acc **`0.8607`**, macro F1 **`0.7335`**, weighted F1 **`0.8490`**, `ECE = 0.0139`, **`0.72 ms`** end-to-end CPU single-image via `InkVisionPredictor`) vs `random_forest_s30k` (test acc `0.7559`, macro F1 `0.5431`, `401.05 MB`). See [docs/FINAL_EVALUATION.md](docs/FINAL_EVALUATION.md). **Streamlit UI not yet built.**
+> **Current Status — Phase 7 (Streamlit Application Complete Locally; Not Publicly Deployed):** **InkVision** (`app/streamlit_app.py`) integrates the finalized **`cnn_wce_aug_s150k`** PyTorch CNN (`1.03 MB`, test acc **`0.8607`**, macro F1 **`0.7335`**, weighted F1 **`0.8490`**, `ECE = 0.0139`, **`0.72 ms`** end-to-end CPU single-image via `InkVisionPredictor`). Interactive drawing canvas (`st.components.v2.component`), PNG/JPG/JPEG upload, Top-5 ranked predictions, crisp `28×28` analysis previews, and verified methodology/limitation views are complete locally. See [docs/USER_GUIDE.md](docs/USER_GUIDE.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and [docs/FINAL_EVALUATION.md](docs/FINAL_EVALUATION.md). **Public deployment and `origin` remote push belong to Phase 8.**
 
 ---
 
@@ -19,7 +19,24 @@
 - **Shared preprocessing & EDA pipeline** *(Implemented — Phase 3)*: single `ImagePreprocessor` (`(N, 1, 28, 28)` and `(N, 784)` `float32`, `unit_scale` `[0, 1]`), oriented `uint8` memmap cache, deterministic stratified train/val split, PyTorch `DataLoader`s, disabled-by-default safe augmentation, and 6 real diagnostic plots. See [docs/PREPROCESSING.md](docs/PREPROCESSING.md) and [docs/DATA_EXPLORATION.md](docs/DATA_EXPLORATION.md).
 - **Classical ML baselines** *(Implemented — Phase 4)*: modular `src/inkvision/models/classical/` pipeline (config, split-isolation guards, training, prediction, evaluation, atomic checksum-verified persistence with `mmap_mode="r"`, JSON/CSV tracking, and 4 Pillow diagnostic charts). Validation best: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`, trained on 30k stratified train subset); compact full-train reference: `linear_svm_sgd_a1e5` (`val_acc = 0.6895`, `macro_f1 = 0.4883`, `1.00 MB`). **Official test evaluation is deferred to Phase 6.** See [docs/CLASSICAL_ML_RESULTS.md](docs/CLASSICAL_ML_RESULTS.md).
 - **Final evaluation, calibration & inference interface** *(Implemented — Phase 6)*: frozen single-shot official test evaluation (`116,323` samples), validation-only temperature scaling (`T=0.9959`, test `ECE=0.0139`), `channels_last` CPU optimization (`7,712 img/s` batched), 7 diagnostic figures, and decoupled `InkVisionPredictor` (`src/inkvision/inference/`). See [docs/FINAL_EVALUATION.md](docs/FINAL_EVALUATION.md).
-- **Streamlit Digital Writing Laboratory** *(Planned)*: interactive drawing canvas, image upload, Top-K predictions, and tensor preview styled per [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
+- **Streamlit Digital Writing Laboratory** *(Implemented — Phase 7)*: modular `app/` workspace (`app/streamlit_app.py`, `app/components/`, `app/service.py`, `app/image_io.py`, `app/theme.py`) featuring a native `st.components.v2.component` mouse/touch/stylus drawing canvas with calligraphy guide lines, in-memory PNG/JPG/JPEG upload validation, cached `InkVisionPredictor` inference, Top-5 calibrated probability readout, nearest-neighbor `28×28` & tensor analysis views, lookalike ambiguity warnings, and verified reference tabs. See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Running the Streamlit Application
+
+```bash
+# Install runtime stack (Python 3.12 recommended; >=3.11,<3.15 supported)
+pip install -r requirements.txt
+pip install --no-deps -e .
+
+# Run locally (expects artifacts/models/cnn/best/ or INKVISION_MODEL_DIR)
+streamlit run app/streamlit_app.py
+```
+
+- **Supported input formats:** Live HTML5 drawing canvas (`280×280` dark ink on white paper) and in-memory file uploads (**PNG, JPG, JPEG**, grayscale or RGB, up to **5 MB**). No accounts, database, or persistent upload storage.
+- **Model limitations:** Recognizes **one isolated character** per run (not words or sentences). Official test accuracy is **`86.07%`** (`0.7335` Macro F1); `79.66%` of errors stem from digit–letter lookalikes (`1/I/l`, `0/O/o`, `5/S/s`, `2/Z/z`) and scale-normalized case pairs (`o` F1 `0.0000`, `s` F1 `0.0045`). Calibrated confidence is not a guarantee of correctness.
+- **Deployment status:** Streamlit Community Cloud config (`.streamlit/config.toml`) and deployment guide ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) are prepared locally. Public deployment is deferred to Phase 8 pending Git remote setup and model artifact hosting approval (git-ignored `1.03 MB` checkpoint).
+
+![InkVision Streamlit Recognition Workspace](docs/assets/inkvision_workspace.png)
 
 ## Technology Stack
 
@@ -31,20 +48,20 @@
 | Classical ML | Scikit-learn |
 | Deep Learning | PyTorch & Torchvision (single framework; no TensorFlow) |
 | Visualization | Matplotlib |
-| Web Interface | Streamlit (planned) |
+| Web Interface | Streamlit (`>=1.53,<2`, native Components v2 canvas) |
 | Tooling & CI | Pytest, Ruff, Git, GitHub Actions |
 
 ## Architecture Overview
 
 ```text
-app/            Planned Streamlit UI (not yet built)
-src/inkvision/  Core package (config, exceptions, utils, and planned ML subpackages)
+app/            Modular Streamlit web app (streamlit_app.py, components/, service, image_io, theme)
+src/inkvision/  Core package (config, exceptions, utils, data, preprocessing, models, evaluation, inference)
 configs/        Reserved for future experiment configs
-scripts/        Reserved for future CLI entry points
-tests/          Unit tests (imports, config, paths, seed, logging, structure)
+scripts/        CLI orchestration scripts (acquisition, validation, exploration, training, final eval)
+tests/          Unit & Streamlit AppTest suite
 data/           Git-ignored raw/interim/processed/metadata directories
 artifacts/      Git-ignored model weights and evaluation outputs
-docs/           Architecture, design system, development guide, progress handoff
+docs/           Architecture, design system, user guide, deployment guide, evaluation reports
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full system diagram, implemented-vs-planned matrix, and pipeline design.
@@ -77,6 +94,8 @@ InkVision is designed for the **EMNIST ByClass** dataset:
 ## Documentation
 
 - [Project Progress & Handoff](docs/PROJECT_PROGRESS.md)
+- [User Guide](docs/USER_GUIDE.md)
+- [Deployment Guide](docs/DEPLOYMENT.md)
 - [Dataset Card (EMNIST ByClass)](docs/DATASET_CARD.md)
 - [Preprocessing Pipeline](docs/PREPROCESSING.md)
 - [Data Exploration Report](docs/DATA_EXPLORATION.md)
