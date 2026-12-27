@@ -2,7 +2,7 @@
 
 **InkVision** is a 62-class handwritten character recognition project built for the **CodeAlpha Machine Learning Internship** (`CodeAlpha_HandwrittenCharacterRecognition`). It targets the **EMNIST ByClass** dataset (digits `0–9`, uppercase `A–Z`, lowercase `a–z`) using classical machine-learning baselines, PyTorch convolutional neural networks, and a planned Streamlit web interface.
 
-> **Current Status — Phase 1 (Foundation Complete):** Repository layout, core Python package, configuration, logging, reproducibility utilities, documentation, unit tests, and CI are established. **No dataset has been downloaded, no models have been trained, no accuracy metrics exist, and the Streamlit application has not been built yet.**
+> **Current Status — Phase 2 (Dataset Acquired & Validated):** Official **EMNIST ByClass** (`697,932` train / `116,323` test / `814,255` total, `62` classes, `28×28` grayscale) has been downloaded, checksum-verified, orientation-checked, and documented in [docs/DATASET_CARD.md](docs/DATASET_CARD.md). **No preprocessing experiments, trained models, accuracy metrics, or Streamlit UI exist yet.**
 
 ---
 
@@ -15,7 +15,7 @@
 
 ## Planned Capabilities
 
-- **Dataset verification pipeline** *(Planned — Phase 2)*: orientation checks, mapping validation, and class distribution metadata.
+- **Dataset verification pipeline** *(Implemented — Phase 2)*: resumable official acquisition, MD5/SHA-256 verification, streaming IDX parsing, transpose orientation check, exact duplicate/overlap auditing, and diagnostic preview grids.
 - **Shared preprocessing module** *(Planned)*: consistent `28×28` grayscale normalization shared between training and user canvas/upload inference.
 - **Classical ML baselines** *(Planned)*: scikit-learn reference models evaluated on official partitions.
 - **PyTorch CNN training & evaluation** *(Planned)*: reproducible training, early stopping, confusion analysis, and JSON artifact manifests.
@@ -71,11 +71,13 @@ InkVision is designed for the **EMNIST ByClass** dataset:
 - **Citation:** Cohen, G., Afshar, S., Tapson, J., & van Schaik, A. (2017). *EMNIST: an extension of MNIST to handwritten letters.* [arXiv:1702.05373](https://arxiv.org/abs/1702.05373).
 - **Official source:** [NIST EMNIST Dataset](https://www.nist.gov/itl/products-and-services/emnist-dataset), derived from [NIST Special Database 19](https://www.nist.gov/srd/nist-special-database-19).
 - **Licensing note:** Derived from U.S. government (NIST) data subject to 17 U.S.C. § 105 (not copyrighted within the United States / public domain in the U.S.) and distributed **AS IS** without warranty. Users remain responsible for verifying compliance in their jurisdiction.
-- **Repository policy:** Raw dataset files are **not** committed to Git and have **not** been downloaded in Phase 1. Class indices are not assumed to match ASCII values and will be verified directly in Phase 2.
+- **Verified dataset summary:** `697,932` train / `116,323` test (`814,255` total) across `62` classes (`10` digits, `26` uppercase, `26` lowercase), `28×28` `uint8` `[0, 255]`, `20.20×` max/min imbalance (`1` vs `j`), verified `np.swapaxes(image, -2, -1)` upright orientation. See [docs/DATASET_CARD.md](docs/DATASET_CARD.md) for checksums, exact class counts, overlap findings, and limitations.
+- **Repository policy:** Raw EMNIST files (`data/raw/emnist/`), generated metadata JSONs (`data/metadata/`), and preview images (`artifacts/diagnostics/`) are **not** committed to Git. Class indices come strictly from official `emnist-byclass-mapping.txt`.
 
 ## Documentation
 
 - [Project Progress & Handoff](docs/PROJECT_PROGRESS.md)
+- [Dataset Card (EMNIST ByClass)](docs/DATASET_CARD.md)
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Design System](docs/DESIGN_SYSTEM.md)
 - [Development Guide](docs/DEVELOPMENT.md)

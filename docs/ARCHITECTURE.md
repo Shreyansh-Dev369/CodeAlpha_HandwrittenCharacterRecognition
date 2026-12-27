@@ -14,13 +14,13 @@ This document defines the end-to-end architecture for **InkVision — Handwritte
 | Logging configuration | `src/inkvision/utils/logging.py` | Implemented |
 | CI workflow (Ruff + Pytest) | `.github/workflows/tests.yml` | Implemented |
 | Foundation unit tests | `tests/test_*.py` | Implemented |
-| Dataset ingestion & verification | `src/inkvision/data/` | Planned |
+| Dataset ingestion, IDX parsing, orientation & validation | `src/inkvision/data/`, `scripts/acquire_emnist.py`, `scripts/validate_emnist.py` | Implemented |
 | Image preprocessing pipeline | `src/inkvision/preprocessing/` | Planned |
 | Classical ML & PyTorch CNN models | `src/inkvision/models/` | Planned |
 | Training loop & checkpointing | `src/inkvision/training/` | Planned |
 | Evaluation & confusion analysis | `src/inkvision/evaluation/` | Planned |
 | Shared inference engine | `src/inkvision/inference/` | Planned |
-| CLI orchestration scripts | `scripts/` | Planned |
+| Remaining CLI orchestration scripts | `scripts/` | Planned |
 | Streamlit web application | `app/streamlit_app.py`, `app/components/` | Planned |
 
 ## 2. End-to-End Architecture Flow

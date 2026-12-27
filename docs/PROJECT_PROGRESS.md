@@ -6,10 +6,11 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 1 — Project Foundation, Architecture & Engineering Setup
-- **Phase 1 Status:** Implemented locally (see verification and push blockers below)
-- **Dataset Downloaded:** No (EMNIST ByClass deferred to Phase 2)
-- **Preprocessing Implemented:** No
+- **Active Phase:** Phase 2 — EMNIST ByClass Dataset Acquisition & Validation
+- **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
+- **Phase 2 Status:** Complete locally (see verification and push blockers below)
+- **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass under git-ignored `data/raw/emnist/` (`697,932` train / `116,323` test / `814,255` total, `integrity_passed=true`)
+- **Preprocessing Pipeline Implemented:** No (only orientation transform verified for dataset reading)
 - **Models Trained:** No (no accuracy or benchmark metrics exist yet)
 - **Streamlit App Built:** No
 
@@ -43,12 +44,33 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ---
 
+## Phase 2 Deliverables Completed
+
+- **Acquisition & integrity (`src/inkvision/data/acquisition.py`, `scripts/acquire_emnist.py`):**
+  - Resumable HTTP `Range` download from official NIST URL (`https://biometrics.nist.gov/cs_links/EMNIST/gzip.zip`, `561,753,746` bytes, `Last-Modified: Thu, 14 Mar 2024 11:53:53 GMT`).
+  - Archive MD5 matched `torchvision.datasets.EMNIST.md5` (`58c8d27c78d21e728a6bc7b3cc06412e`); local SHA-256 `fb9bb67e33772a9cc0b895e4ecf36d2cf35be8b709693c3564cea2a019fcda8e`.
+  - Extracted only the 5 `emnist-byclass-*` files (`202,849,524` bytes) into git-ignored `data/raw/emnist/` and removed the temporary `gzip.zip` archive.
+- **IDX parser & orientation (`src/inkvision/data/idx.py`, `src/inkvision/data/orientation.py`):**
+  - Streaming IDX3/IDX1 parser validating magic numbers, dimensions, exact byte counts, trailing bytes, and official `emnist-byclass-mapping.txt` contiguity and uniqueness.
+  - Orientation transform `orient_emnist_image` (`np.swapaxes(image, -2, -1)`) verified visually against raw IDX samples across digits, uppercase, and lowercase.
+- **Validation & diagnostics (`src/inkvision/data/validation.py`, `scripts/validate_emnist.py`):**
+  - Verified `697,932` train / `116,323` test (`814,255` total), `62` classes, `28×28` `uint8` `[0, 255]`, `0` invalid labels, `0` missing classes, `0` blank/saturated images, `20.20×` max/min imbalance (`1` vs `j`).
+  - Documented `9` within-train duplicate image records (`0` within-test) and `5` cross-partition exact image hash matches (`2` same-label, `3` conflicting-label) without altering official partitions.
+  - Generated local git-ignored metadata (`data/metadata/emnist_manifest.json`, `class_mapping.json`, `dataset_validation_report.json`) and visual preview grids (`artifacts/diagnostics/emnist_orientation_check.png`, `emnist_class_samples.png`).
+- **Exceptions & ignore rules:** Added `DatasetDownloadError` and `DatasetValidationError`; extended `.gitignore` with `*.part`, `*.tmp`, `*.partial`, `*.gz`, `*.zip`.
+- **Documentation:** Created `docs/DATASET_CARD.md`; updated `README.md`, `docs/ARCHITECTURE.md`, and `docs/PROJECT_PROGRESS.md`.
+- **Tests:** Added `tests/test_emnist_idx.py`, `tests/test_emnist_acquisition.py`, `tests/test_emnist_validation.py` (synthetic fixtures; zero network calls or full dataset loads).
+
+---
+
 ## Verification Results
 
-- **Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
-- **Ruff format (`python -m ruff format --check .`):** Passed (`24 files already formatted`, after auto-formatting `src/inkvision/config.py`).
-- **Pytest (`python -m pytest -v --basetemp <scratch>`):** Passed (`44 passed in 0.17s`).
-  - *Environment note:* Default Windows temp path `C:\Users\LENOVO\AppData\Local\Temp\pytest-of-SVKM` raised `PermissionError [WinError 5]`; re-running with `--basetemp` in a writable directory resolved it cleanly.
+- **Phase 1 baseline:** Ruff check & format passed; Pytest `44 passed`.
+- **Phase 2 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
+- **Phase 2 Ruff format (`python -m ruff format --check .`):** Passed (`34 files already formatted`).
+- **Phase 2 Pytest (`python -m pytest -v --basetemp <scratch>`):** Passed (`60 passed in 0.40s`).
+  - *Environment note:* Same Windows temp ACL quirk (`C:\Users\LENOVO\AppData\Local\Temp\pytest-of-SVKM`); passing `--basetemp` resolved it cleanly.
+- **CI update:** Added lightweight `data` extra (`numpy`, `pillow`) in `pyproject.toml` and updated `.github/workflows/tests.yml` to install `.[data,dev]` (still no PyTorch or dataset downloads in CI).
 - **Push to `origin main`:** Blocked — `origin` remote is not configured.
 
 ---
@@ -60,15 +82,19 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
    git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
    git push -u origin main
    ```
-2. **Host virtual memory headroom:** Recommend closing heavy background processes or expanding the Windows pagefile before Phase 2 dataset extraction and later PyTorch training.
+2. **Host virtual memory headroom:** RAM remained constrained (`~800–924 MB` free virtual/physical during Phase 2). Keep batch/chunk sizes bounded and consider expanding the Windows pagefile before Phase 4/5 PyTorch CNN training.
 
 ---
 
-## Next Phase — Phase 2: Dataset Acquisition & Verification
+## Next Phase — Phase 3: Shared Preprocessing Pipeline & Data Loaders
 
-1. Acquire **EMNIST ByClass** into `data/raw/` (never commit raw files to Git).
-2. Preserve official train and test partitions.
-3. Verify exact image orientation (transpose/rotation correction) visually and programmatically.
-4. Verify exact 62-class label mapping from official EMNIST metadata (do **not** assume ASCII ordering).
-5. Save class distribution and split metadata under `data/metadata/`.
-6. Add focused unit tests for mapping integrity and partition isolation without downloading data in CI.
+**Prerequisites (all met locally):**
+- Verified `data/raw/emnist/` files matching checksums in `docs/DATASET_CARD.md`.
+- Official class mapping parsed from `emnist-byclass-mapping.txt` (`data/metadata/class_mapping.json`).
+- Confirmed upright orientation transform (`inkvision.data.orientation.orient_emnist_image`).
+- Official train/test split preserved (`697,932` / `116,323`); validation split must be carved strictly from official train.
+
+**Phase 3 scope:**
+1. Implement canonical shared preprocessing (`src/inkvision/preprocessing/`) supporting both EMNIST arrays and real-world canvas/upload images (grayscale, polarity normalization, bounding-box crop, aspect-preserving resize, center padding to `28×28`, normalization).
+2. Implement deterministic train/val split helper isolated from the official test set.
+3. Add unit tests verifying train-serve preprocessing parity and shape/dtype invariants.
