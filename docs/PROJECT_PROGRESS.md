@@ -6,14 +6,15 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 4 — Classical Machine Learning Baselines (complete locally; Phase 5 CNN not started)
+- **Active Phase:** Phase 5 — CNN Architecture, Training & Validation (complete locally; Phase 6 final test eval not started)
 - **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
 - **Phase 2 Status:** Complete locally (`cf6a822`, `349b01e`, `d3ef6f4`)
 - **Phase 3 Status:** Complete locally (`670e4aa`, `7281b6f`, `5976664`)
-- **Phase 4 Status:** Complete locally (see validation results, verification, and push blockers below)
+- **Phase 4 Status:** Complete locally (`aea8509`, `7e40144`, `d81415c`)
+- **Phase 5 Status:** Complete locally (see validation results, verification, and push blockers below)
 - **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass (`697,932` train / `116,323` test / `814,255` total)
 - **Preprocessing & DataLoaders Implemented:** Yes (`v1.0.0`, `unit_scale` `[0.0, 1.0]`, oriented `uint8` memmap cache)
-- **Models Trained:** Classical ML baselines only (validation-only; `official_test` untouched for Phase 6). Best validation baseline: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`). No CNN trained yet.
+- **Models Trained:** Classical ML baselines + 2 `InkVisionCNN` runs (all **validation-only**; `official_test` untouched for Phase 6). Best validation model: `cnn_wce_aug_s150k` (`val_acc = 0.8602`, `macro_f1 = 0.7376`, `weighted_f1 = 0.8485`, `1.03 MB`).
 - **Streamlit App Built:** No
 
 ---
@@ -105,15 +106,36 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ---
 
+## Phase 5 Deliverables Completed
+
+- **Modular PyTorch CNN package (`src/inkvision/models/cnn/`):**
+  - `config.py` — `CNNArchitectureConfig` (configurable `channels`, `convs_per_stage`, `head_dim`, dropout, BN), `CNNTrainingConfig` (enforcing `evaluation_split="val"`), and `compute_train_class_weights` (strictly train-only).
+  - `architecture.py` — `InkVisionCNN` (3-stage `Conv-BN-ReLU-Pool-Dropout` + `AdaptiveAvgPool2d(3×3)` + `Linear-BN-ReLU-Dropout-Linear(62)` logits), `count_parameters`, `validate_cnn_input`.
+  - `device.py` — hardware detection (`auto`/`cpu`/`cuda`), AMP gating (CUDA-only), `describe_device`.
+  - `checkpoint.py` — atomic `weights_only=True`-safe checkpointing (`safe_globals([TorchVersion])`), SHA-256 checksums, `model_metadata.json`, `load_cnn_for_inference`.
+  - `training.py` — `EarlyStopping`, `AdamW`/`Adam`/`SGD`, `CosineAnnealingLR`/`ReduceLROnPlateau`, per-sample vectorized `apply_training_affine_batch` (training only, zero flips), `channels_last` CPU acceleration, per-epoch `last_checkpoint.pt` resume, JSON/CSV training history.
+  - `prediction.py` — `predict_cnn_batches`, `predict_cnn_single_image` (reusing `ImagePreprocessor`, returning Top-K probabilities), `benchmark_cnn_latency`.
+  - `visualization.py` — darkroom Pillow `render_training_curves_chart` and `render_cnn_vs_classical_chart` (reuses Phase 4 confusion-matrix and error-analysis renderers).
+- **CLI runner:** `scripts/train_cnn.py` (never opens or accesses official test partition; supports `--resume`, `--overwrite`, and automatic skip if valid checkpoint exists).
+- **Real validation runs (`150,000` stratified train subset / exact Phase 4 `69,790` val split, CPU only, official test untouched):**
+  - **`cnn_wce_aug_s150k` (selected best, `artifacts/models/cnn/best/`):** `252,638` params, `1.03 MB`, mild train-only class weighting (`power=0.35`) + safe affine augmentation, 5 epochs (cleanly resumed from Epochs 3 and 4, `96.4–100.9 s/ep` at `threads=4`): `val_loss=0.3804`, `val_acc=0.8602`, `macro_precision=0.7749`, `macro_recall=0.7384`, **`macro_f1=0.7376`**, `weighted_f1=0.8485` (`digit=0.9428`, `upper=0.8345`, `lower=0.7157`), `0.58 ms` single-image / `0.13 ms/sample` batch-64 CPU latency (`channels_last`, `threads=4`).
+  - `cnn_base_s150k` (unweighted CE, no augmentation): `val_loss=0.3679`, `val_acc=0.8648`, `macro_precision=0.7948`, `macro_recall=0.7277`, `macro_f1=0.7304`, `weighted_f1=0.8487` (`digit=0.9521`, `upper=0.8463`, `lower=0.7021`), `1.03 MB`.
+- **Key error-analysis findings:** `79.94%` of `cnn_wce_aug_s150k` errors (`7,802 / 9,760`) are digit–letter lookalikes (`49.40%`) or exact upper/lower case pairs (`30.54%`); within-group other errors dropped to `594` (`0.85%` of val). Mild weighting lifted lowercase `'c'` F1 `0.0070→0.2176` (`31×`), `'f'` `0.0866→0.2324`, `'u'` `0.1013→0.2275`, `'l'` `0.2589→0.3399` (`'o'` stayed `0.0000`).
+- **Comparison vs best classical (`random_forest_s30k`):** **`+0.1933` Macro F1**, **`+0.1037` Accuracy**, **`+0.1212` Weighted F1**, **`389×` smaller artifact** (`1.03 MB` vs `401.05 MB` uncompressed), **`112×` faster single-image CPU inference** (`0.58 ms` vs `64.95 ms`).
+- **Documentation & tests:** Created `docs/CNN_TRAINING.md`; updated `README.md` and `docs/PROJECT_PROGRESS.md`; added `tests/test_cnn_config.py` and `tests/test_cnn_pipeline.py` (CI-safe via `importorskip("torch")` / `importorskip("sklearn")`).
+
+---
+
 ## Verification Results
 
 - **Phase 1 baseline:** Ruff passed; Pytest `44 passed`.
 - **Phase 2 baseline:** Ruff passed; Pytest `60 passed`.
 - **Phase 3 baseline:** Ruff passed; Pytest `73 passed`.
-- **Phase 4 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
-- **Phase 4 Ruff format (`python -m ruff format --check .`):** Passed (`58 files already formatted`).
-- **Phase 4 Pytest:** Passed (`89 passed` total: `84/84` non-path tests + `5/5` `tests/test_paths.py` re-run with external `--basetemp`; note running `--basetemp` inside `d:\ML-03` triggers `test_get_project_root_raises_when_marker_missing` because upward search finds `pyproject.toml`).
-- **Host env note:** Set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` on this Windows host. Use `compress=0` + `mmap_mode="r"` for large tree artifacts when `FreeVirtualMemory` is `< 1 GB`.
+- **Phase 4 baseline:** Ruff passed; Pytest `89 passed`.
+- **Phase 5 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
+- **Phase 5 Ruff format (`python -m ruff format --check .`):** Passed (`70 files already formatted`).
+- **Phase 5 Pytest (`python -m pytest -q --basetemp <external>`):** Passed (`95 passed`).
+- **Host env note:** Use `--threads 4` (physical cores) for PyTorch CPU training/inference on this i5-1135G7 (`~2.2×` faster than 8 hyperthreads, lower arena memory). Set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` for mixed NumPy/PyTorch/sklearn imports.
 - **Push to `origin main`:** Blocked — `origin` remote is not configured.
 
 ---
@@ -125,18 +147,17 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
    git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
    git push -u origin main
    ```
-2. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` remained `~630–755 MiB`, and `C:` briefly ran low during scratch decompression (`D:` has `~45 GB` free). Close heavy background apps or enlarge the pagefile before Phase 5 CNN training, and keep scratch/artifact files on `D:`.
+2. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stayed `~630–796 MiB` (causing one transient allocator OOM at Epoch 4 before clean resume), and `C:` is near full (`D:` has `~45 GB` free). Keep artifacts/scratch on `D:`.
 
 ---
 
-## Next Phase — Phase 5: PyTorch CNN Architecture & Training
+## Next Phase — Phase 6: Final Official Test Evaluation & Model Finalization
 
 **Prerequisites (all met locally):**
-- Verified EMNIST ByClass memmap cache in `data/interim/emnist/`.
-- Deterministic stratified split helper (`create_train_val_indices`, seed `42`, `val_fraction=0.1`) matching Phase 4 exact index hashes.
-- Official test set (`116,323`) remains strictly untouched for Phase 6 final evaluation.
-- Quantitative classical baseline target to beat on validation: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`).
+- Validated EMNIST ByClass official test partition (`116,323` samples) remains **100% untouched**.
+- Selected CNN checkpoint (`artifacts/models/cnn/best/`, `cnn_wce_aug_s150k`, `val_macro_f1 = 0.7376`, `val_acc = 0.8602`, `1.03 MB`) plus classical reference (`artifacts/models/classical/best/`, `random_forest_s30k`, `val_macro_f1 = 0.5442`, `val_acc = 0.7565`).
+- Shared `ImagePreprocessor` (`v1.0.0`) verified across training, validation, and single-image inference.
 
-**Phase 5 scope (do NOT start until instructed):**
-1. Design and train compact PyTorch CNN(s) targeting minority letter recall and 2D spatial invariance.
-2. Evaluate strictly on the exact same `69,790`-sample validation split before Phase 6 final test comparison.
+**Phase 6 scope (do NOT start until instructed):**
+1. Perform one-time final evaluation of the selected CNN (and reference classical model) on the untouched official `116,323`-sample test partition.
+2. Freeze final inference contract and model card metrics before Phase 7 Streamlit app development.

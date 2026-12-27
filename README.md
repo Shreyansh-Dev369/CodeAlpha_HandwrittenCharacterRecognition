@@ -2,7 +2,7 @@
 
 **InkVision** is a 62-class handwritten character recognition project built for the **CodeAlpha Machine Learning Internship** (`CodeAlpha_HandwrittenCharacterRecognition`). It targets the **EMNIST ByClass** dataset (digits `0–9`, uppercase `A–Z`, lowercase `a–z`) using classical machine-learning baselines, PyTorch convolutional neural networks, and a planned Streamlit web interface.
 
-> **Current Status — Phase 4 (Classical ML Baselines Complete):** Seven classical baselines (`DummyClassifier`, streaming Logistic Regression, Linear SVM, and resource-bounded `RandomForestClassifier`) have been trained and evaluated strictly on an isolated validation split (`628,142` train / `69,790` val; **official test partition untouched**). Best validation baseline: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`). See [docs/CLASSICAL_ML_RESULTS.md](docs/CLASSICAL_ML_RESULTS.md). **No PyTorch CNNs, final test results, or Streamlit UI exist yet.**
+> **Current Status — Phase 5 (CNN Training & Validation Complete):** Compact `InkVisionCNN` (`252,638` params, `1.03 MB` checkpoint) trained on CPU strictly on the official train/val split (`150,000` stratified train subset / full `69,790` val; **official test partition untouched**). Selected best validation model: `cnn_wce_aug_s150k` (`val_acc = 0.8602`, `macro_f1 = 0.7376`, `weighted_f1 = 0.8485`, `0.58 ms` single-image CPU latency) — **`+19.33` Macro F1 pts** and **`+10.37` Acc pts** over best classical ML baseline (`random_forest_s30k`). See [docs/CNN_TRAINING.md](docs/CNN_TRAINING.md). **No official test evaluation or Streamlit UI exists yet.**
 
 ---
 
@@ -18,7 +18,7 @@
 - **Dataset verification pipeline** *(Implemented — Phase 2)*: resumable official acquisition, MD5/SHA-256 verification, streaming IDX parsing, transpose orientation check, exact duplicate/overlap auditing, and diagnostic preview grids.
 - **Shared preprocessing & EDA pipeline** *(Implemented — Phase 3)*: single `ImagePreprocessor` (`(N, 1, 28, 28)` and `(N, 784)` `float32`, `unit_scale` `[0, 1]`), oriented `uint8` memmap cache, deterministic stratified train/val split, PyTorch `DataLoader`s, disabled-by-default safe augmentation, and 6 real diagnostic plots. See [docs/PREPROCESSING.md](docs/PREPROCESSING.md) and [docs/DATA_EXPLORATION.md](docs/DATA_EXPLORATION.md).
 - **Classical ML baselines** *(Implemented — Phase 4)*: modular `src/inkvision/models/classical/` pipeline (config, split-isolation guards, training, prediction, evaluation, atomic checksum-verified persistence with `mmap_mode="r"`, JSON/CSV tracking, and 4 Pillow diagnostic charts). Validation best: `random_forest_s30k` (`val_acc = 0.7565`, `macro_f1 = 0.5442`, `weighted_f1 = 0.7273`, trained on 30k stratified train subset); compact full-train reference: `linear_svm_sgd_a1e5` (`val_acc = 0.6895`, `macro_f1 = 0.4883`, `1.00 MB`). **Official test evaluation is deferred to Phase 6.** See [docs/CLASSICAL_ML_RESULTS.md](docs/CLASSICAL_ML_RESULTS.md).
-- **PyTorch CNN training & evaluation** *(Planned)*: reproducible training, early stopping, confusion analysis, and JSON artifact manifests.
+- **PyTorch CNN training & evaluation** *(Implemented — Phase 5, validation-only)*: modular `src/inkvision/models/cnn/` package (`InkVisionCNN`, `252,638` params, `AdamW`, cosine LR, early stopping, `weights_only=True` atomic checkpoints with resume, `channels_last` CPU acceleration, latency benchmarking, and darkroom training curves). Validation best: `cnn_wce_aug_s150k` (`val_acc = 0.8602`, `macro_f1 = 0.7376`, `weighted_f1 = 0.8485`, `1.03 MB`, `0.58 ms` CPU single-image); unweighted baseline: `cnn_base_s150k` (`val_acc = 0.8648`, `macro_f1 = 0.7304`). **Official test evaluation is deferred to Phase 6.** See [docs/CNN_TRAINING.md](docs/CNN_TRAINING.md).
 - **Streamlit Digital Writing Laboratory** *(Planned)*: interactive drawing canvas, image upload, Top-K predictions, and tensor preview styled per [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
 
 ## Technology Stack
@@ -81,6 +81,7 @@ InkVision is designed for the **EMNIST ByClass** dataset:
 - [Preprocessing Pipeline](docs/PREPROCESSING.md)
 - [Data Exploration Report](docs/DATA_EXPLORATION.md)
 - [Classical ML Baseline Results](docs/CLASSICAL_ML_RESULTS.md)
+- [CNN Architecture & Training](docs/CNN_TRAINING.md)
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Design System](docs/DESIGN_SYSTEM.md)
 - [Development Guide](docs/DEVELOPMENT.md)
