@@ -1,6 +1,6 @@
 # InkVision Deployment Guide (Streamlit Community Cloud)
 
-> **Status:** Deployment configuration prepared locally in Phase 7. **Not publicly deployed yet.** Final hosting decisions, remote push, and public deployment verification belong to Phase 8.
+> **Status:** Verified locally in Phase 8 (`app/streamlit_app.py`, `.streamlit/config.toml`, `pyproject.toml`, `requirements.txt`). **Not publicly deployed yet.** Manual GitHub remote setup, artifact hosting approval, and Streamlit Community Cloud authorization remain required (see Section 3).
 
 ---
 
@@ -76,6 +76,14 @@ No secrets are required for basic local or self-hosted operation.
 
 ---
 
-## 5. Dependency Note for Cloud Builds
+## 5. Measured Local Runtime Profile & Dependency Notes
 
-`requirements.txt` currently includes `scikit-learn` and `matplotlib` for full ML reproducibility. On Streamlit Community Cloud, you can keep `requirements.txt` unified or optionally trim cloud installs to an inference-only requirements file (`numpy`, `pandas`, `pillow`, `torch`, `streamlit>=1.53,<2`) during Phase 8 if build time or image size matters — the app itself (`app/` + `src/inkvision/inference/`) has **zero** dependency on `scikit-learn`, `joblib`, or `matplotlib`.
+Measured on Windows 11 (`Intel64 Family 6 Model 140 Stepping 1`, i5-1135G7 CPU only, Python `3.14.6`, `torch 2.14.0+cpu`, `threads=4`, `channels_last`):
+
+- **Model cold load + warmup:** `39.8 ms` (`tracemalloc` Python heap: `0.20 MB` current, `2.24 MB` peak)
+- **End-to-end single-image inference (`280×280` PIL → Top-5, n=50):** `1.97 ms` mean / `1.93 ms` median / `3.12 ms` p95 (Python heap after inference: `0.33 MB` current, `2.24 MB` peak; canonical `28×28` benchmark in Phase 6: `0.72 ms` mean)
+- **`AppTest` cold first run (including cached model load):** `484.5 ms` (`0` exceptions)
+- **`AppTest` warm rerun:** `24.2 ms` (`0` exceptions)
+- **External font loading:** `app/theme.py` imports `Instrument Serif`, `IBM Plex Sans`, and `IBM Plex Mono` from Google Fonts with local serif/sans/monospace fallbacks if outbound CSS access is blocked.
+
+`requirements.txt` currently includes `scikit-learn` and `matplotlib` for full ML reproducibility. On Streamlit Community Cloud, you can keep `requirements.txt` unified or optionally trim cloud installs to an inference-only requirements file (`numpy`, `pandas`, `pillow`, `torch`, `streamlit>=1.53,<2`) if build time or image size matters — the app itself (`app/` + `src/inkvision/inference/`) has **zero** dependency on `scikit-learn`, `joblib`, `matplotlib`, or `opencv`.
