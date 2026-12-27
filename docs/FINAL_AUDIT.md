@@ -67,7 +67,7 @@ Hardware: Windows 11, `Intel64 Family 6 Model 140 Stepping 1` (i5-1135G7, 4 core
 
 - **Automated dependency CVE scanning (`pip-audit`, `safety`):** Not installed in this environment; vulnerability status of installed packages is **not** certified.
 - **Static security linting (`bandit`):** Not installed in this environment (replaced only by targeted AST/regex checks documented in Section 1.3; does not constitute a full SAST audit).
-- **GitHub Actions CI (Run `52101129399`, commit `3b63868`):** `Ruff lint` and `Ruff format check` **passed** on Python `3.12`; `Run pytest` **failed** (`exit code 2` collection error because `inkvision/inference/__init__.py` and `inkvision/models/cnn/__init__.py` eagerly imported `torch` in the `.[data,dev]` CI environment, alongside `app/service.py`). **Fixed post-audit** via PEP 562 lazy module exports and verified locally with a blocked-optional-dependencies CI simulation (`CI_SIM_EXIT=0`). Pending confirmation on the next GitHub Actions run after push.
+- **GitHub Actions CI on Python `3.12`:** Initial run `52101129399` (`3b63868`) failed on `Run pytest` (`exit code 2`, eager `torch` imports without `ml`/`app` extras); run `52101501848` (`00eca12`) failed on bare `pytest` missing repo root in `pythonpath`. After adding PEP 562 lazy exports (`134ea40`) and `pythonpath = ["src", "."]` (`5f191c7`), **Run `52101694844` (`5f191c7d0ed225800e7d6baff3f47340df08f8b3`) passed** (`Install`, `Ruff lint`, `Ruff format check`, and `Run pytest` all `success`).
 - **Live public Streamlit Community Cloud deployment:** Not performed (blocked by missing remote, model hosting decision, and account authorization).
 
 ---

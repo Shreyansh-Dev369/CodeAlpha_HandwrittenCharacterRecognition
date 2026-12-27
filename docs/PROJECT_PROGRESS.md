@@ -199,7 +199,7 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 - **Phase 7 Live Browser QA (`http://127.0.0.1:8501`):** Passed desktop (`1280×800`), tablet (`768×1024`), and mobile (`390×844`) checks with zero JS console errors; interactive drawing canvas recognized a hand-drawn `'7'` at `99.9%` calibrated confidence (`2.66 ms` CPU).
 - **Host env note:** Use `--threads 4` for PyTorch CPU inference/training on this i5-1135G7. Set single-thread BLAS env vars for mixed NumPy/PyTorch/sklearn runs.
 - **Push to `origin main`:** Complete (`https://github.com/Shreyansh-Dev369/CodeAlpha_HandwrittenCharacterRecognition`, public repo; initial 24 commits through `3b63868` verified on remote).
-- **Initial GitHub Actions Run `52101129399` (`3b63868`):** Ruff lint and format passed on Python `3.12`; `pytest` failed (`exit code 2`, eager `torch` imports during collection without `ml`/`app` extras). Fixed via PEP 562 lazy exports in `inkvision/inference/__init__.py`, `inkvision/models/cnn/__init__.py`, and `app/service.py`; CI simulation passed (`CI_SIM_EXIT=0`).
+- **GitHub Actions CI (Python `3.12`):** Run `52101129399` (`3b63868`) and `52101501848` (`00eca12`) failed `pytest` collection (eager `torch` imports and missing repo root in `pythonpath`). Fixed via `134ea40` (PEP 562 lazy exports in `inkvision/inference/__init__.py`, `inkvision/models/cnn/__init__.py`, `app/service.py`) and `5f191c7` (`pythonpath = ["src", "."]`). **Run `52101694844` (`5f191c7d0ed225800e7d6baff3f47340df08f8b3`) passed all checks (`Ruff lint`, `Ruff format check`, `Run pytest`).**
 
 ---
 
