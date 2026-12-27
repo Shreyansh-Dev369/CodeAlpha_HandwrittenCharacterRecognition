@@ -6,15 +6,16 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ## Current Status
 
-- **Active Phase:** Phase 5 — CNN Architecture, Training & Validation (complete locally; Phase 6 final test eval not started)
+- **Active Phase:** Phase 6 — Final Test Evaluation, Error Analysis & Model Optimization (complete locally; Phase 7 Streamlit app not started)
 - **Phase 1 Status:** Complete locally (`789c5fe`, `3329677`)
 - **Phase 2 Status:** Complete locally (`cf6a822`, `349b01e`, `d3ef6f4`)
 - **Phase 3 Status:** Complete locally (`670e4aa`, `7281b6f`, `5976664`)
 - **Phase 4 Status:** Complete locally (`aea8509`, `7e40144`, `d81415c`)
-- **Phase 5 Status:** Complete locally (see validation results, verification, and push blockers below)
+- **Phase 5 Status:** Complete locally (`46b071a`, `3e57ec7`, `fde3eed`, `a796890`)
+- **Phase 6 Status:** Complete locally (see official test metrics, verification, and push blockers below)
 - **Dataset Downloaded & Validated:** Yes — official EMNIST ByClass (`697,932` train / `116,323` test / `814,255` total)
 - **Preprocessing & DataLoaders Implemented:** Yes (`v1.0.0`, `unit_scale` `[0.0, 1.0]`, oriented `uint8` memmap cache)
-- **Models Trained:** Classical ML baselines + 2 `InkVisionCNN` runs (all **validation-only**; `official_test` untouched for Phase 6). Best validation model: `cnn_wce_aug_s150k` (`val_acc = 0.8602`, `macro_f1 = 0.7376`, `weighted_f1 = 0.8485`, `1.03 MB`).
+- **Models Evaluated on Official Test (ONCE):** Yes — frozen `cnn_wce_aug_s150k` (`test_acc = 0.8607`, `macro_f1 = 0.7335`, `weighted_f1 = 0.8490`, `ECE = 0.0139`, `1.03 MB`) selected over `random_forest_s30k` (`test_acc = 0.7559`, `macro_f1 = 0.5431`, `weighted_f1 = 0.7266`, `401.05 MB`).
 - **Streamlit App Built:** No
 
 ---
@@ -126,16 +127,36 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
 
 ---
 
+## Phase 6 Deliverables Completed
+
+- **Evaluation & calibration package (`src/inkvision/evaluation/`):**
+  - `calibration.py` — `stable_softmax`, `compute_nll`, validation-only `fit_temperature_scaler` (bounded NLL minimization), `compute_calibration_metrics` (ECE, MCE, NLL, Brier, reliability bins, correct vs incorrect stats).
+  - `final_eval.py` — `ensure_single_shot_guard`, `sha256_file`, `collect_cnn_logits`, `analyze_lookalike_clusters`, `select_representative_misclassifications`, `benchmark_callable_latency`, `write_json`.
+  - `visualization.py` — darkroom Pillow `render_raw_confusion_matrix_heatmap`, `render_per_class_f1_chart`, `render_misclassified_gallery`, `render_calibration_chart`.
+- **Decoupled inference interface (`src/inkvision/inference/`):**
+  - `schemas.py` — `PredictionCandidate`, `PredictionResult`, `format_readable_character_name`.
+  - `predictor.py` — `InkVisionPredictor` (`from_artifact_dir`, `predict`, `predict_batch`, `get_model_info`), `get_default_predictor` (thread-safe cache), `clear_predictor_cache`. Zero imports of training code, scikit-learn, or joblib (enforced by AST test).
+- **One-shot runner:** `scripts/evaluate_final_test.py` (froze & SHA-256 verified both candidates into `selection_freeze.json` BEFORE opening official test; fitted `T=0.995929` strictly on validation; evaluated each candidate once on all `116,323` test samples).
+- **Official test results (`116,323` samples: `57,918` digit / `31,346` upper / `27,059` lower):**
+  - **`cnn_wce_aug_s150k` (final default model):** `acc=0.8607`, `macro_prec=0.7645`, `macro_rec=0.7358`, **`macro_f1=0.7335`**, `weighted_f1=0.8490` (`digit=0.9439`, `upper=0.8311`, `lower=0.7170`), `ECE 0.0143→0.0139`, `NLL 0.3785→0.3784`, `1.03 MB`, `0.61 ms` single / `7,712 img/s` batch-64 (`channels_last`, `th=4`); `InkVisionPredictor` end-to-end `0.72 ms` single / `5,578 img/s` batch-64.
+  - `random_forest_s30k` (retained classical reference): `acc=0.7559`, `macro_prec=0.6707`, `macro_rec=0.5215`, `macro_f1=0.5431`, `weighted_f1=0.7266` (`digit=0.9151`, `upper=0.6154`, `lower=0.5777`), `401.05 MB` uncompressed, `13.73 ms` single / `2,682 img/s` batch-64.
+- **Artifact hashes (git-ignored):** CNN `1fcff701...08a9`, calibration JSON `3f97b68f...06cd`, RF `53e41457...be48`.
+- **Charts & reports:** `artifacts/evaluation/final/` (`final_test_report.json`, `final_model_manifest.json`, `selection_freeze.json`, `comparison_summary.csv`, per-class CSVs, reports, confusion matrices, and 7 visually verified PNG figures).
+- **Documentation & tests:** Created `docs/FINAL_EVALUATION.md`; updated `README.md` and `docs/PROJECT_PROGRESS.md`; added `tests/test_final_eval_and_calibration.py` and `tests/test_inference.py`.
+
+---
+
 ## Verification Results
 
 - **Phase 1 baseline:** Ruff passed; Pytest `44 passed`.
 - **Phase 2 baseline:** Ruff passed; Pytest `60 passed`.
 - **Phase 3 baseline:** Ruff passed; Pytest `73 passed`.
 - **Phase 4 baseline:** Ruff passed; Pytest `89 passed`.
-- **Phase 5 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
-- **Phase 5 Ruff format (`python -m ruff format --check .`):** Passed (`70 files already formatted`).
-- **Phase 5 Pytest (`python -m pytest -q --basetemp <external>`):** Passed (`95 passed`).
-- **Host env note:** Use `--threads 4` (physical cores) for PyTorch CPU training/inference on this i5-1135G7 (`~2.2×` faster than 8 hyperthreads, lower arena memory). Set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` for mixed NumPy/PyTorch/sklearn imports.
+- **Phase 5 baseline:** Ruff passed; Pytest `95 passed`.
+- **Phase 6 Ruff lint (`python -m ruff check .`):** Passed (`All checks passed!`).
+- **Phase 6 Ruff format (`python -m ruff format --check .`):** Passed (`79 files already formatted`).
+- **Phase 6 Pytest (`python -m pytest -q --basetemp <external>`):** Passed (`101 passed`).
+- **Host env note:** Use `--threads 4` for PyTorch CPU inference/training on this i5-1135G7. Set single-thread BLAS env vars for mixed NumPy/PyTorch/sklearn runs.
 - **Push to `origin main`:** Blocked — `origin` remote is not configured.
 
 ---
@@ -147,17 +168,16 @@ This file is the authoritative phase-by-phase handoff record for **InkVision —
    git remote add origin <your-CodeAlpha_HandwrittenCharacterRecognition-url>
    git push -u origin main
    ```
-2. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stayed `~630–796 MiB` (causing one transient allocator OOM at Epoch 4 before clean resume), and `C:` is near full (`D:` has `~45 GB` free). Keep artifacts/scratch on `D:`.
+2. **Host virtual memory & `C:` free space:** `FreeVirtualMemory` stays low (`~630–796 MiB`) and `C:` is near full (`D:` has `~45 GB` free). Keep artifacts/scratch on `D:`.
 
 ---
 
-## Next Phase — Phase 6: Final Official Test Evaluation & Model Finalization
+## Next Phase — Phase 7: Streamlit Web Application
 
 **Prerequisites (all met locally):**
-- Validated EMNIST ByClass official test partition (`116,323` samples) remains **100% untouched**.
-- Selected CNN checkpoint (`artifacts/models/cnn/best/`, `cnn_wce_aug_s150k`, `val_macro_f1 = 0.7376`, `val_acc = 0.8602`, `1.03 MB`) plus classical reference (`artifacts/models/classical/best/`, `random_forest_s30k`, `val_macro_f1 = 0.5442`, `val_acc = 0.7565`).
-- Shared `ImagePreprocessor` (`v1.0.0`) verified across training, validation, and single-image inference.
+- Finalized `InkVisionCNN` (`artifacts/models/cnn/best/`, `1.03 MB`, `calibration.json` `T=0.995929`, SHA-256 verified).
+- Decoupled `inkvision.inference.InkVisionPredictor` and cached `get_default_predictor()` ready with zero training/sklearn dependencies.
+- Official test metrics frozen and documented in `docs/FINAL_EVALUATION.md`.
 
-**Phase 6 scope (do NOT start until instructed):**
-1. Perform one-time final evaluation of the selected CNN (and reference classical model) on the untouched official `116,323`-sample test partition.
-2. Freeze final inference contract and model card metrics before Phase 7 Streamlit app development.
+**Phase 7 scope (do NOT start until instructed):**
+1. Build the *Precision Digital Writing Laboratory* Streamlit interface per `docs/DESIGN_SYSTEM.md` (canvas drawing, image upload, Top-5 candidates with group tags, `28×28` tensor preview, clear disclaimers on lookalike ambiguity).
